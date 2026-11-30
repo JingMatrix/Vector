@@ -462,7 +462,21 @@ object ConfigCache {
       Log.w(TAG, "Skip unexpected module queries for $processName")
       return emptyList()
     }
-    return state.scopes[ProcessScope(processName, uid)] ?: emptyList()
+    val scope = ProcessScope(processName, uid)
+    val modules = state.scopes[scope] ?: return emptyList()
+    if (modules.none { it.isApkGone() }) return modules
+    synchronized(rebuildLock) {
+      if (state.scopes[scope].orEmpty().any { it.isApkGone() }) {
+        Log.i(TAG, "Module APK replaced before the cache caught up; rebuilding for $processName")
+        performCacheUpdate()
+      }
+    }
+    return state.scopes[scope] ?: emptyList()
+  }
+
+  private fun LoadedModule.isApkGone(): Boolean {
+    val path = apkPath ?: return false
+    return !FileSystem.toGlobalNamespace(path).exists()
   }
 
   fun getModuleByUid(uid: Int): LoadedModule? =
