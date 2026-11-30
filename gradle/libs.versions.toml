@@ -1,8 +1,8 @@
 [versions]
-agp = "9.5.2"
+agp = "9.5.3"
 kotlin = "2.4.21"
 okhttp = "5.5.1"
-ktfmt = "0.28.0"
+ktfmt = "0.29.0"
 coroutines = "1.11.0"
 lifecycle = "2.11.1"
 coil = "3.6.3"
