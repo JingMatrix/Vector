@@ -8,10 +8,8 @@ lifecycle = "2.11.1"
 coil = "3.6.3"
 nav3 = "1.2.2"
 navigationevent = "1.2.0"
-# Governs every androidx.compose.* artifact below, material3 included: this BOM
-# ships material3 1.5.0 (the Expressive line, now stable), so none of them pin a
-# version. Reaching 1.5.0 needs compileSdk 37.1 or newer; the build compiles
-# against 37.2 (see androidCompileSdkMinorVersion).
+# The material3 1.5.0 this BOM ships needs compileSdk 37.1 or newer (see
+# androidCompileSdkMinorVersion).
 compose-bom = "2026.11.01"
 
 [plugins]
@@ -44,8 +42,8 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 androidx-compose-material3-adaptive-navigation-suite = { group = "androidx.compose.material3", name = "material3-adaptive-navigation-suite" }
 androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 
-# Navigation 3. Stable since Nov 2025; the back stack is a plain observable list
-# of NavKey objects rather than route strings.
+# Navigation 3: the back stack is a plain observable list of NavKey objects
+# rather than route strings.
 androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "nav3" }
 androidx-navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "nav3" }
 androidx-lifecycle-viewmodel-navigation3 = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }

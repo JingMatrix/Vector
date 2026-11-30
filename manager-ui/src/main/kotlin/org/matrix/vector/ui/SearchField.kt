@@ -87,10 +87,11 @@ fun SearchField(
                                 text = placeholder,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                // A search field is a fixed-height control, so its hint may never
-                                // wrap: a long localized placeholder that runs to a second line would
-                                // grow the whole bar, breaking the fixed header every panel shares.
-                                // One line, always — the field cannot change shape by language.
+                                // A search field is a fixed-height control, so its hint may
+                                // never wrap: a long localized placeholder that runs to a second
+                                // line would grow the whole bar, breaking the fixed header every
+                                // panel shares. One line, always — the field cannot change shape
+                                // by language.
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

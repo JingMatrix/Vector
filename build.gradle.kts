@@ -227,8 +227,7 @@ val androidTargetSdkVersion = 37
 val androidMinSdkVersion = 27
 val androidBuildToolsVersion = "37.0.0"
 val androidCompileSdkVersion = 37
-// Compose material3 1.5.0 (the Expressive line) requires compiling against
-// API 37.1 or newer; 37.2 is the newest minor platform installed.
+// Compose material3 1.5.0 requires compiling against API 37.1 or newer.
 val androidCompileSdkMinorVersion = 2
 val androidCompileNdkVersion = "30.0.16248370"
 val androidSourceCompatibility = JavaVersion.VERSION_21
@@ -306,10 +305,10 @@ subprojects {
                         "-DPHMAP_HAVE_SSSE3=0",
                     )
 
-                // A newer CMake (seen on 4.5) turns `import std` on for C++23 targets, but its
-                // probe resolves the std module to the host's libstdc++ and then cross-compiles it
-                // for Android, which the NDK sysroot cannot satisfy. Point the synthesised std
-                // target at the NDK's own libc++ module; harmless on CMake versions that skip it.
+                // CMake 4.5 turns `import std` on for C++23 targets, but its probe resolves the std
+                // module to the host's libstdc++ and cross-compiles it for Android, which the NDK
+                // sysroot cannot satisfy. Point the synthesised std target at the NDK's own libc++
+                // module; CMake versions that do not synthesise it ignore the variable.
                 val sdkDir = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT")
                 val libcxxModulesJson =
                     sdkDir
