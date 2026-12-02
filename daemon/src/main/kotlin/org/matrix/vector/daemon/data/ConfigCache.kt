@@ -437,6 +437,12 @@ object ConfigCache {
 
       Log.d(TAG, "Cache Update Complete. Map Swap successful.")
 
+      // The generations this rebuild replaced - a reinstalled module's previous APK, or a module
+      // no longer enabled - are let go of here, once nothing can be handed them any more. Each holds
+      // the module's dexes in shared memory, and the service map was keeping every one of them for
+      // the life of the daemon. Before autoHotReload below, which registers the new generations.
+      ModuleAppService.retainGenerations(newModules.values)
+
       // Targets are removed only after the module set has been published.
       (oldState.modules.keys - newModules.keys).forEach {
         FrameworkService.forgetHotReloadTargets(it)

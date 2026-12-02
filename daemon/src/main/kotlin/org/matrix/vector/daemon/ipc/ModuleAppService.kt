@@ -15,7 +15,7 @@ import io.github.libxposed.service.IXposedScopeCallback
 import io.github.libxposed.service.IXposedService
 import java.io.Serializable
 import java.util.Collections
-import java.util.WeakHashMap
+import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -109,8 +109,54 @@ class ModuleAppService(private val loadedModule: LoadedModule) : IXposedService.
      */
     private val deliveryLock = Any()
 
-    private val serviceMap =
-        Collections.synchronizedMap(WeakHashMap<LoadedModule, ModuleAppService>())
+    /**
+     * One service per module *generation*, keyed by identity, and pruned to the generations the
+     * cache still publishes by [retainGenerations].
+     *
+     * This used to be a `WeakHashMap`, which never let go of anything: the value holds its key
+     * strongly in [loadedModule], so no key ever became weakly reachable and every generation that
+     * was ever served stayed here for the life of the daemon. A generation carries the module's
+     * whole code as `SharedMemory` - every dex of the APK, in ashmem - so each reinstall of a module
+     * whose app was started or auto hot reloaded left one more full copy of it behind, and the
+     * daemon's shared memory grew with every install until the next reboot.
+     *
+     * Holding the entries strongly and dropping them explicitly is what makes the lifetime what the
+     * weak map only appeared to promise.
+     */
+    private val serviceMap = IdentityHashMap<LoadedModule, ModuleAppService>()
+
+    /**
+     * The service for [module], shared while [module] is the generation the cache publishes.
+     *
+     * A caller can hold a generation the cache has already replaced - [uidStarts] looks the module
+     * up before it gets here - and storing that one after [retainGenerations] had pruned the map
+     * would leave it pinned until the next rebuild. The current generation is checked under the
+     * same lock the prune takes, and the rebuild publishes its state before it prunes, so a
+     * superseded generation is either pruned or never stored. It is still served, unshared, as it
+     * always was: what the caller does with it is not this map's business.
+     */
+    private fun serviceFor(module: LoadedModule): ModuleAppService =
+        synchronized(serviceMap) {
+          serviceMap[module]
+              ?: ModuleAppService(module).also {
+                if (ConfigCache.state.modules[module.packageName] === module) {
+                  serviceMap[module] = it
+                }
+              }
+        }
+
+    /**
+     * Forgets every generation not in [live], so its code can be collected.
+     *
+     * Called by the rebuild once the new module set is published. A dropped generation's service
+     * keeps working for whoever still holds its binder - a module app process alive across the
+     * swap, or a hot reload in flight, holds it directly - and is released when they do.
+     */
+    fun retainGenerations(live: Collection<LoadedModule>) {
+      val keep = Collections.newSetFromMap(IdentityHashMap<LoadedModule, Boolean>())
+      keep.addAll(live)
+      synchronized(serviceMap) { serviceMap.keys.retainAll(keep) }
+    }
 
     /**
      * Consecutive failed sends per uid, and when the last one was.
@@ -171,7 +217,7 @@ class ModuleAppService(private val loadedModule: LoadedModule) : IXposedService.
         sending.remove(uid, attempt)
         return
       }
-      val service = serviceMap.getOrPut(module) { ModuleAppService(module) }
+      val service = serviceFor(module)
       // Off the observer thread, and never inline: see [binderExecutor]. Caught, because a uid
       // left in [sending] by a rejected submission is one this never looks at again.
       runCatching {
@@ -300,7 +346,7 @@ class ModuleAppService(private val loadedModule: LoadedModule) : IXposedService.
     // Drives the same cycle as a service request, so onHotReloading can still refuse it.
     fun autoHotReload(module: LoadedModule) {
       if (!module.code.autoHotReload) return
-      val service = serviceMap.getOrPut(module) { ModuleAppService(module) }
+      val service = serviceFor(module)
       FrameworkService.staleHotReloadTargets(module.packageName).forEach { target ->
         if (target.hotReloadable && FrameworkService.beginHotReload(target)) {
           Log.d(TAG, "Auto hot reloading ${module.packageName} in ${target.processName}")
