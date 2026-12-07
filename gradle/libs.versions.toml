@@ -1,6 +1,6 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 okhttp = "5.5.1"
 ktfmt = "0.29.0"
 coroutines = "1.11.0"
@@ -10,7 +10,7 @@ nav3 = "1.2.2"
 navigationevent = "1.2.0"
 # The material3 1.5.0 this BOM ships needs compileSdk 37.1 or newer (see
 # androidCompileSdkMinorVersion).
-compose-bom = "2026.11.01"
+compose-bom = "2026.12.00"
 
 [plugins]
 agp-lib = { id = "com.android.library", version.ref = "agp" }
