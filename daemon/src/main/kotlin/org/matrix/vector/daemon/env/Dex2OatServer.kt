@@ -122,6 +122,12 @@ object Dex2OatServer {
   }
 
   init {
+    // A daemon started again within the same boot (daemon recovery, or a root solution's soft
+    // reboot) finds the previous daemon's wrapper still bind-mounted over the compiler paths.
+    // Opening those paths would record the wrapper as the stock compiler, so remove the stale
+    // mounts before looking for the real binaries.
+    unmountStaleWrappers()
+
     // Android 10 vs 11+ path differences
     if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
       checkAndAddDex2Oat("/apex/com.android.runtime/bin/dex2oat")
@@ -137,6 +143,44 @@ object Dex2OatServer {
 
     openDex2oat(4, "/data/adb/modules/zygisk_vector/bin/liboat_hook32.so")
     openDex2oat(5, "/data/adb/modules/zygisk_vector/bin/liboat_hook64.so")
+  }
+
+  private fun compilerPaths(): List<String> =
+      if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
+        listOf("dex2oat", "dex2oatd", "dex2oat64", "dex2oatd64").map {
+          "/apex/com.android.runtime/bin/$it"
+        }
+      } else {
+        listOf("dex2oat32", "dex2oatd32", "dex2oat64", "dex2oatd64").map {
+          "/apex/com.android.art/bin/$it"
+        }
+      }
+
+  /** True if [path] currently resolves to one of this module's wrapper binaries. */
+  private fun isWrapper(path: String): Boolean =
+      runCatching {
+            val target = Os.stat(path)
+            listOf(WRAPPER32, WRAPPER64).any { wrapper ->
+              runCatching {
+                    val w = Os.stat(wrapper)
+                    w.st_dev == target.st_dev && w.st_ino == target.st_ino
+                  }
+                  .getOrDefault(false)
+            }
+          }
+          .getOrDefault(false)
+
+  private fun unmountStaleWrappers() {
+    // Bounded: each pass removes one layer, in case more than one daemon mounted on top.
+    repeat(4) {
+      val stale = compilerPaths().filter(::isWrapper)
+      if (stale.isEmpty()) return
+      Log.w(TAG, "Removing stale dex2oat wrapper mounts: $stale")
+      doMountNative(
+          false, stale.getOrNull(0), stale.getOrNull(1), stale.getOrNull(2), stale.getOrNull(3))
+    }
+    val left = compilerPaths().filter(::isWrapper)
+    if (left.isNotEmpty()) Log.e(TAG, "Stale dex2oat wrapper mounts remain: $left")
   }
 
   private fun hasSePolicyErrors(): Boolean {
