@@ -134,6 +134,22 @@ int main(int argc, char **argv) {
     read_int(sock_fd);  // Sync
     close(sock_fd);
 
+    if (stock_fd < 0) {
+        LOGE("failed to receive the stock dex2oat fd");
+        return 1;
+    }
+
+    // The daemon must hand us the real compiler. If it hands us this wrapper (a daemon that
+    // started while an earlier daemon's bind mount was still in place opens the mounted path),
+    // executing it would re-enter this wrapper forever, leaking one liboat_hook memfd per pass
+    // until the device runs out of memory. Fail this compilation instead.
+    struct stat stock_st, self_st;
+    if (fstat(stock_fd, &stock_st) == 0 && stat("/proc/self/exe", &self_st) == 0 &&
+        stock_st.st_dev == self_st.st_dev && stock_st.st_ino == self_st.st_ino) {
+        LOGE("stock dex2oat fd %d is this wrapper; refusing to re-execute it", stock_fd);
+        return 1;
+    }
+
     // 2. Get liboat_hook.so FD
     sock_fd = socket(AF_UNIX, SOCK_STREAM, 0);
     if (connect(sock_fd, reinterpret_cast<struct sockaddr *>(&sock), len)) {
