@@ -30,6 +30,11 @@ import org.matrix.vector.daemon.ipc.BRIDGE_TRANSACTION_CODE
 import org.matrix.vector.daemon.ipc.ManagerService
 import org.matrix.vector.daemon.ipc.SystemServerService
 import org.matrix.vector.daemon.utils.applyNotificationWorkaround
+import android.content.Intent
+import android.os.Bundle
+import org.matrix.vector.daemon.data.ModuleDatabase
+import org.matrix.vector.daemon.system.activityManager
+import org.matrix.vector.daemon.system.registerReceiverCompat
 
 private const val TAG = "VectorDaemon"
 private const val ACTION_SEND_BINDER = 1
@@ -132,6 +137,8 @@ object VectorDaemon {
     waitForSystemService(Context.APP_OPS_SERVICE)
 
     applyNotificationWorkaround()
+
+    registerPackageInstallReceiver()
 
     // Read this before `sendToBridge`, which leaves the main thread at euid 1000: the config
     // database lives under a directory only root can enter, so the first process to open it has
@@ -255,6 +262,45 @@ object VectorDaemon {
         }
         .onFailure { Log.e(TAG, "Error during injecting DaemonService", it) }
     Os.seteuid(1000)
+  }
+
+  private fun registerPackageInstallReceiver() {
+    val receiver =
+        object : android.content.IIntentReceiver.Stub() {
+          override fun performReceive(
+              intent: Intent?,
+              resultCode: Int,
+              data: String?,
+              extras: Bundle?,
+              ordered: Boolean,
+              sticky: Boolean,
+              sendingUser: Int
+          ) {
+            if (intent?.action != Intent.ACTION_PACKAGE_ADDED) return
+            val pkg = intent.data?.schemeSpecificPart ?: return
+            if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+            val userId = intent.getIntExtra("android.intent.extra.user_handle", sendingUser)
+            scope.launch {
+              runCatching { ModuleDatabase.appendAutoIncludedPackage(pkg, userId) }
+                  .onFailure { Log.w(TAG, "Auto-include of $pkg for user $userId failed", it) }
+            }
+          }
+        }
+    val filter =
+        android.content.IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }
+    val registered =
+        activityManager?.registerReceiverCompat(
+            receiver = receiver,
+            filter = filter,
+            requiredPermission = null,
+            userId = -1,
+            flags = 0,
+        )
+    if (registered == null) {
+      Log.w(TAG, "Package install receiver was not registered; auto-include is inert")
+    } else {
+      Log.i(TAG, "Watching for newly installed packages")
+    }
   }
 
   private fun clearSystemCaches() {

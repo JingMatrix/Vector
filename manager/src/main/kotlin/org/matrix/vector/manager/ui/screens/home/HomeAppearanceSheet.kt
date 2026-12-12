@@ -77,6 +77,7 @@ import org.matrix.vector.ui.navigation.LocalNavigator
 import org.matrix.vector.ui.theme.SeedScheme
 import org.matrix.vector.ui.theme.ThemeMode
 import org.matrix.vector.ui.R as UiR
+import androidx.compose.material.icons.rounded.Animation
 
 /**
  * How this screen looks, edited from this screen.
@@ -123,6 +124,8 @@ fun HomeAppearanceSheet(onDismiss: () -> Unit) {
         }
     val windowMonths by settings.activityWindowMonths.collectAsStateWithLifecycle()
     val openExternally by settings.openLinksExternally.collectAsStateWithLifecycle()
+    val splash by settings.splashEnabled.collectAsStateWithLifecycle()
+    val motion by settings.motionScale.collectAsStateWithLifecycle()
 
     // Every value stays enabled, deliberately. Dropping PartiallyExpanded removes the half-height
     // stop, which is the only thing a drag on a sheet can *do* other than dismiss it, so a sheet
@@ -163,6 +166,19 @@ LocalizedOverlay {
                 checked = amoled,
                 onCheckedChange = settings::setAmoledBlack,
             )
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+            SheetHeading(stringResource(R.string.appearance_motion), Icons.Rounded.Animation)
+            ChoiceRow {
+                listOf(0f, 0.5f, 1f, 1.5f).forEach { value ->
+                    FilterChip(
+                        selected = motion == value,
+                        onClick = { settings.setMotionScale(value) },
+                        label = { Text(motionLabel(value)) },
+                    )
+                }
+            }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
@@ -253,6 +269,13 @@ LocalizedOverlay {
                 subtitle = stringResource(R.string.settings_open_externally_summary),
                 checked = openExternally,
                 onCheckedChange = settings::setOpenLinksExternally,
+            )
+            ToggleRow(
+                title = stringResource(R.string.settings_splash),
+                icon = Icons.Rounded.Animation,
+                subtitle = stringResource(R.string.settings_splash_summary),
+                checked = splash,
+                onCheckedChange = settings::setSplashEnabled,
             )
 
         }
@@ -500,6 +523,15 @@ private fun ThemeMode.icon() =
         ThemeMode.System -> Icons.Rounded.BrightnessAuto
         ThemeMode.Light -> Icons.Rounded.LightMode
         ThemeMode.Dark -> Icons.Rounded.DarkMode
+    }
+
+@androidx.compose.runtime.Composable
+private fun motionLabel(value: Float): String =
+    when (value) {
+        0f -> stringResource(R.string.appearance_motion_off)
+        0.5f -> stringResource(R.string.appearance_motion_fast)
+        1f -> stringResource(R.string.appearance_motion_default)
+        else -> stringResource(R.string.appearance_motion_slow)
     }
 
 private fun ThemeMode.labelRes(): Int =

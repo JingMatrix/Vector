@@ -510,6 +510,7 @@ object NotificationManager {
       enabled: Boolean,
       systemModule: Boolean
   ) {
+    if (!org.matrix.vector.daemon.data.PreferenceStore.isModuleUpdatedNotificationEnabled()) return
     val context = FakeContext()
     val userName = userManager?.getUserName(moduleUserId) ?: moduleUserId.toString()
 

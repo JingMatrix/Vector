@@ -44,11 +44,16 @@ fun VectorTheme(content: @Composable () -> Unit) {
         }
     if (dark && amoled) scheme = scheme.toAmoled()
 
+    val scale by settings.motionScale.collectAsState()
     MaterialExpressiveTheme(
         colorScheme = scheme,
         // The expressive motion scheme is what makes a state change feel caused rather than
         // scheduled. It drives the status indicator's shape morph and the nav transitions.
-        motionScheme = MotionScheme.expressive(),
+        // The scale is a reader preference; at 1 it is handed the stock scheme, so the common
+        // case pays nothing for the wrapper.
+        motionScheme =
+            if (scale == 1f) MotionScheme.expressive()
+            else ScaledMotionScheme(MotionScheme.expressive(), scale),
         content = content,
     )
 }

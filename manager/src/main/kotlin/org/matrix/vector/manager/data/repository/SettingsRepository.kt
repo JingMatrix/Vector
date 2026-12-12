@@ -188,6 +188,14 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
      * taught the whole notion to store one boolean. Muting also has to survive a module being
      * uninstalled and reinstalled, which a daemon-side per-module row would not.
      */
+    private val _moduleUpdateCheck = MutableStateFlow(prefs.getBoolean("module_update_check", true))
+    val moduleUpdateCheck: StateFlow<Boolean> = _moduleUpdateCheck.asStateFlow()
+
+    fun setModuleUpdateCheck(enabled: Boolean) {
+        prefs.edit().putBoolean("module_update_check", enabled).apply()
+        _moduleUpdateCheck.value = enabled
+    }
+
     private val _mutedUpdates =
         MutableStateFlow(prefs.getStringSet("muted_updates", emptySet())?.toSet() ?: emptySet())
     override val mutedUpdates: StateFlow<Set<String>> = _mutedUpdates.asStateFlow()
@@ -461,6 +469,23 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
      */
     private val _floatingNav = MutableStateFlow(prefs.getBoolean("floating_nav", false))
     val floatingNav: StateFlow<Boolean> = _floatingNav.asStateFlow()
+
+    private val _splashEnabled = MutableStateFlow(prefs.getBoolean("splash_enabled", true))
+    val splashEnabled: StateFlow<Boolean> = _splashEnabled.asStateFlow()
+
+    private val _motionScale = MutableStateFlow(prefs.getFloat("motion_scale", 1f))
+    val motionScale: StateFlow<Float> = _motionScale.asStateFlow()
+
+    fun setMotionScale(scale: Float) {
+        val clamped = scale.coerceIn(0f, 2f)
+        prefs.edit().putFloat("motion_scale", clamped).apply()
+        _motionScale.value = clamped
+    }
+
+    fun setSplashEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("splash_enabled", enabled).apply()
+        _splashEnabled.value = enabled
+    }
 
     fun setFloatingNav(enabled: Boolean) {
         prefs.edit().putBoolean("floating_nav", enabled).apply()

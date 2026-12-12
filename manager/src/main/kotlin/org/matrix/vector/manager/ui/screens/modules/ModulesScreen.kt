@@ -123,8 +123,10 @@ import org.matrix.vector.ui.PanelHeader
 import org.matrix.vector.ui.SearchField
 import org.matrix.vector.ui.theme.Mono
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import org.matrix.vector.manager.ui.components.FrameworkIcon
 
 class ModulesViewModelFactory : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
@@ -647,6 +649,19 @@ LocalizedOverlay {
                 )
             }
             HorizontalDivider()
+            val updateCheck by
+                ServiceLocator.settings.moduleUpdateCheck.collectAsStateWithLifecycle()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.modules_update_check)) },
+                trailingIcon = {
+                    Switch(
+                        checked = updateCheck,
+                        onCheckedChange = ServiceLocator.settings::setModuleUpdateCheck,
+                    )
+                },
+                onClick = { ServiceLocator.settings.setModuleUpdateCheck(!updateCheck) },
+            )
+            HorizontalDivider()
             ModuleSort.entries.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(stringResource(option.labelRes())) },
@@ -808,11 +823,16 @@ private fun ModuleRow(
     val scopePreview = facts?.scopePreview.orEmpty()
     SharedModuleRow(
         icon = {
-            AppIcon(
-                applicationInfo = module.applicationInfo,
-                contentDescription = null,
-                size = ICON_SIZE,
-            )
+            if (module.packageName ==
+                org.matrix.vector.manager.ui.screens.modules.ScopeViewModel.SYSTEM_FRAMEWORK_PACKAGE) {
+                FrameworkIcon(size = ICON_SIZE)
+            } else {
+                AppIcon(
+                    applicationInfo = module.applicationInfo,
+                    contentDescription = null,
+                    size = ICON_SIZE,
+                )
+            }
         },
         name = module.appName,
         versionName = module.versionName,

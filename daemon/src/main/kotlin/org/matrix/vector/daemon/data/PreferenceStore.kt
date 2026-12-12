@@ -97,6 +97,12 @@ object PreferenceStore {
   fun setVerboseLog(enabled: Boolean) =
       updateModulePref("lspd", 0, "config", "enable_verbose_log", enabled)
 
+  fun isModuleUpdatedNotificationEnabled(): Boolean =
+      getModulePrefs("lspd", 0, "config")["enable_module_updated_notification"] as? Boolean ?: true
+
+  fun setModuleUpdatedNotification(enabled: Boolean) =
+      updateModulePref("lspd", 0, "config", "enable_module_updated_notification", enabled)
+
   fun isScopeRequestBlocked(pkg: String): Boolean =
       (getModulePrefs("lspd", 0, "config")["scope_request_blocked"] as? Set<*>)?.contains(pkg) ==
           true

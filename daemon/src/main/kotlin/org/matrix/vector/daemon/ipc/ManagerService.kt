@@ -582,6 +582,13 @@ object ManagerService : IManagerService.Stub() {
     }
   }
 
+  override fun isModuleUpdatedNotificationEnabled() =
+      PreferenceStore.isModuleUpdatedNotificationEnabled()
+
+  override fun setModuleUpdatedNotificationEnabled(enabled: Boolean) {
+    PreferenceStore.setModuleUpdatedNotification(enabled)
+  }
+
   override fun optimizePackage(packageName: String) = PackageOptimizer.optimize(packageName)
 
   override fun getDex2OatWrapperState() =

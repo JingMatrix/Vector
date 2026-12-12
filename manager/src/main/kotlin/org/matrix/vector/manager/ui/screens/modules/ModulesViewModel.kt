@@ -156,9 +156,21 @@ class ModulesViewModel(
      * derive from `StoreEntry.upgradable` over the same flow, so a mark on a row and the number on
      * the Store panel cannot disagree.
      */
-    val upgradable: StateFlow<Set<String>> = ServiceLocator.upgradablePackages
+    val upgradable: StateFlow<Set<String>> =
+        combine(ServiceLocator.upgradablePackages, ServiceLocator.settings.moduleUpdateCheck) {
+                packages,
+                checks ->
+                if (checks) packages else emptySet()
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
-    val mutedUpgradable: StateFlow<Set<String>> = ServiceLocator.mutedUpgradablePackages
+    val mutedUpgradable: StateFlow<Set<String>> =
+        combine(ServiceLocator.mutedUpgradablePackages, ServiceLocator.settings.moduleUpdateCheck) {
+                packages,
+                checks ->
+                if (checks) packages else emptySet()
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     val storeEntries: StateFlow<Map<String, StoreEntry>> = ServiceLocator.storeEntries
 
@@ -246,7 +258,11 @@ class ModulesViewModel(
         // asks for it rather than relying on the splash prefetch having succeeded. Cheap to
         // repeat: the request is cache-controlled and a concurrent caller returns immediately
         // rather than starting a second 1.2 MB download.
-        ServiceLocator.appScope.launch { runCatching { ServiceLocator.store.refresh(false) } }
+        ServiceLocator.appScope.launch {
+            if (ServiceLocator.settings.moduleUpdateCheck.value) {
+                runCatching { ServiceLocator.store.refresh(false) }
+            }
+        }
         viewModelScope.launch {
             // drop(1): the current value is the state we just rendered, not a change.
             moduleRepository.scopeRevision.drop(1).collect { loadFacts(_discovered.value) }

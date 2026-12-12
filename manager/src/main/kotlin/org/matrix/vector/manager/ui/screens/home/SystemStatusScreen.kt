@@ -97,6 +97,8 @@ fun SystemStatusScreen(
     val context = LocalContext.current
     val statusNotification by viewModel.statusNotification.collectAsStateWithLifecycle()
     val hiddenIcon by viewModel.hiddenIcon.collectAsStateWithLifecycle()
+    val moduleUpdatedNotification by
+        viewModel.moduleUpdatedNotification.collectAsStateWithLifecycle()
     val presence by viewModel.presence.collectAsStateWithLifecycle()
     val managerInstall by viewModel.managerInstall.collectAsStateWithLifecycle()
 
@@ -226,6 +228,15 @@ fun SystemStatusScreen(
                     checked = hiddenIcon,
                     enabled = daemonAlive,
                     onCheckedChange = viewModel::setForcedLauncherIcons,
+                )
+            }
+            item {
+                FrameworkToggle(
+                    title = stringResource(R.string.module_updated_notification),
+                    subtitle = stringResource(R.string.module_updated_notification_summary),
+                    checked = moduleUpdatedNotification,
+                    enabled = daemonAlive,
+                    onCheckedChange = viewModel::setModuleUpdatedNotification,
                 )
             }
 

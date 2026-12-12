@@ -16,6 +16,8 @@ import org.matrix.vector.manager.ui.theme.LocalizedOverlay
 import org.matrix.vector.manager.ui.theme.VectorTheme
 import org.matrix.vector.ui.LocalDialogLocalizer
 import org.matrix.vector.ui.watchSecondaryButton
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 
 /**
  * The only activity.
@@ -83,7 +85,10 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(
                     LocalDialogLocalizer provides { content -> LocalizedOverlay(content) }
                 ) {
-                    VectorTheme { SplashGate { VectorApp() } }
+                    val splash by ServiceLocator.settings.splashEnabled.collectAsState()
+                    VectorTheme {
+                        if (splash) SplashGate { VectorApp() } else VectorApp()
+                    }
                 }
             }
         }
