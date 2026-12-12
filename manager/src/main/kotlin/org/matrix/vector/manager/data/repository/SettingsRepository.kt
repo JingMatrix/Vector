@@ -473,13 +473,42 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
     private val _splashEnabled = MutableStateFlow(prefs.getBoolean("splash_enabled", false))
     val splashEnabled: StateFlow<Boolean> = _splashEnabled.asStateFlow()
 
-    private val _motionScale = MutableStateFlow(prefs.getFloat("motion_scale", 1f))
-    val motionScale: StateFlow<Float> = _motionScale.asStateFlow()
+    private val _motionSystem = MutableStateFlow(prefs.getBoolean("motion_system", true))
+    val motionSystem: StateFlow<Boolean> = _motionSystem.asStateFlow()
 
-    fun setMotionScale(scale: Float) {
-        val clamped = scale.coerceIn(0f, 2f)
-        prefs.edit().putFloat("motion_scale", clamped).apply()
-        _motionScale.value = clamped
+    fun setMotionSystem(enabled: Boolean) {
+        prefs.edit().putBoolean("motion_system", enabled).apply()
+        _motionSystem.value = enabled
+    }
+
+    private val _windowAnimationScale =
+        MutableStateFlow(prefs.getFloat("window_animation_scale", 0.5f))
+    val windowAnimationScale: StateFlow<Float> = _windowAnimationScale.asStateFlow()
+
+    fun setWindowAnimationScale(value: Float) {
+        val clamped = value.coerceIn(0f, 1.5f)
+        prefs.edit().putFloat("window_animation_scale", clamped).apply()
+        _windowAnimationScale.value = clamped
+    }
+
+    private val _transitionAnimationScale =
+        MutableStateFlow(prefs.getFloat("transition_animation_scale", 0f))
+    val transitionAnimationScale: StateFlow<Float> = _transitionAnimationScale.asStateFlow()
+
+    fun setTransitionAnimationScale(value: Float) {
+        val clamped = value.coerceIn(0f, 1.5f)
+        prefs.edit().putFloat("transition_animation_scale", clamped).apply()
+        _transitionAnimationScale.value = clamped
+    }
+
+    private val _animatorDurationScale =
+        MutableStateFlow(prefs.getFloat("animator_duration_scale", 0.5f))
+    val animatorDurationScale: StateFlow<Float> = _animatorDurationScale.asStateFlow()
+
+    fun setAnimatorDurationScale(value: Float) {
+        val clamped = value.coerceIn(0f, 1.5f)
+        prefs.edit().putFloat("animator_duration_scale", clamped).apply()
+        _animatorDurationScale.value = clamped
     }
 
     fun setSplashEnabled(enabled: Boolean) {
