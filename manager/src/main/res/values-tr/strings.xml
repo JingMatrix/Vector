@@ -450,6 +450,6 @@
     <string name="animation_window_scale">Pencere animasyon ölçeği</string>
     <string name="animation_transition_scale">Geçiş animasyon ölçeği</string>
     <string name="animation_animator_scale">Animasyon süresi ölçeği</string>
-    <string name="restrict_launch_sources">Vector'ı yalnızca root yöneticisi açabilir</string>
+    <string name="restrict_launch_sources">Vector’ı yalnızca root yöneticisi açabilir</string>
     <string name="restrict_launch_sources_summary">Bildirime dokunmayı, tuş takımı kodunu, ana ekran kısayollarını ve yüklü kopyayı devre dışı bırakır. Root yöneticisindeki eylem düğmesi çalışmaya devam eder.</string>
 </resources>
