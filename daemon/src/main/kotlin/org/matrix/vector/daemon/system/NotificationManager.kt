@@ -23,6 +23,7 @@ import org.matrix.vector.daemon.BuildConfig
 import org.matrix.vector.daemon.R
 import org.matrix.vector.daemon.data.FileSystem
 import org.matrix.vector.daemon.utils.FakeContext
+import org.matrix.vector.daemon.data.PreferenceStore
 
 private const val TAG = "VectorNotificationManager"
 private const val STATUS_CHANNEL_ID = "vector_status"
