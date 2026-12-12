@@ -321,6 +321,13 @@ class FakeManagerService(
     override fun setModuleUpdatedNotificationEnabled(enabled: Boolean) {
         real?.setModuleUpdatedNotificationEnabled(enabled)
     }
+
+    override fun isRestrictLaunchSources(): Boolean =
+        real?.isRestrictLaunchSources ?: false
+
+    override fun setRestrictLaunchSources(enabled: Boolean) {
+        real?.setRestrictLaunchSources(enabled)
+    }
 }
 
 /**
