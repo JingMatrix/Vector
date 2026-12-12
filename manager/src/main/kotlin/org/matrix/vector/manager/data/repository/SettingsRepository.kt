@@ -473,6 +473,20 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
     private val _splashEnabled = MutableStateFlow(prefs.getBoolean("splash_enabled", false))
     val splashEnabled: StateFlow<Boolean> = _splashEnabled.asStateFlow()
 
+    /**
+     * Mirrors the daemon's restrict-launch-sources flag. The daemon owns it — only it can reach
+     * the notification and the dialer code — and this copy exists so the switch on the status
+     * page can render without a binder round trip on every recomposition. Writes go through the
+     * daemon and the flow follows its answer.
+     */
+    private val _restrictLaunchSources = MutableStateFlow(prefs.getBoolean("restrict_launch_sources", false))
+    val restrictLaunchSources: StateFlow<Boolean> = _restrictLaunchSources.asStateFlow()
+
+    fun setRestrictLaunchSources(enabled: Boolean) {
+        prefs.edit().putBoolean("restrict_launch_sources", enabled).apply()
+        _restrictLaunchSources.value = enabled
+    }
+
     private val _motionSystem = MutableStateFlow(prefs.getBoolean("motion_system", true))
     val motionSystem: StateFlow<Boolean> = _motionSystem.asStateFlow()
 

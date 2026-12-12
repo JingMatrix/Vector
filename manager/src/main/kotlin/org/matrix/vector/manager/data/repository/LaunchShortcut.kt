@@ -146,6 +146,9 @@ object LaunchShortcut {
      */
     fun request(context: Context, onPinned: () -> Unit): Boolean {
         if (!isParasitic(context)) return false
+        // A shortcut is a way in that is not the root manager's action button, so it is not
+        // created while the reader has asked for that to be the only one.
+        if (ServiceLocator.settings.restrictLaunchSources.value) return false
         val shortcut = build(context) ?: return false
         return runCatching {
                 val confirmed =

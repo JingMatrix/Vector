@@ -512,4 +512,6 @@
     <string name="animation_window_scale">Window animation scale</string>
     <string name="animation_transition_scale">Transition animation scale</string>
     <string name="animation_animator_scale">Animator duration scale</string>
+    <string name="restrict_launch_sources">Only the root manager can open Vector</string>
+    <string name="restrict_launch_sources_summary">Turns off the notification tap, the dialer code, home-screen shortcuts and the installed copy. The action button in your root manager keeps working.</string>
 </resources>

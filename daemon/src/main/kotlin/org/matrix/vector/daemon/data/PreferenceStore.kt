@@ -103,6 +103,13 @@ object PreferenceStore {
   fun setModuleUpdatedNotification(enabled: Boolean) =
       updateModulePref("lspd", 0, "config", "enable_module_updated_notification", enabled)
 
+  /** True when only the root manager's action button may open the manager. */
+  fun isRestrictLaunchSources(): Boolean =
+      getModulePrefs("lspd", 0, "config")["restrict_launch_sources"] as? Boolean ?: false
+
+  fun setRestrictLaunchSources(enabled: Boolean) =
+      updateModulePref("lspd", 0, "config", "restrict_launch_sources", enabled)
+
   fun isScopeRequestBlocked(pkg: String): Boolean =
       (getModulePrefs("lspd", 0, "config")["scope_request_blocked"] as? Set<*>)?.contains(pkg) ==
           true

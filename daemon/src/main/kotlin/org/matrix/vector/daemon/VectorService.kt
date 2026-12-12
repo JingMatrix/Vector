@@ -107,7 +107,13 @@ object VectorService : IVectorDaemon.Stub() {
               Intent.ACTION_LOCKED_BOOT_COMPLETED -> dispatchBootCompleted()
               Intent.ACTION_CONFIGURATION_CHANGED -> dispatchConfigurationChanged()
               NotificationManager.openManagerAction -> ManagerService.openManager(intent.data)
-              ACTION_SECRET_CODE -> ManagerService.openManager(intent.data)
+              ACTION_SECRET_CODE -> {
+                if (PreferenceStore.isRestrictLaunchSources()) {
+                  Log.i(TAG, "Secret code ignored: launch is restricted to the root manager")
+                } else {
+                  ManagerService.openManager(intent.data)
+                }
+              }
               NotificationManager.moduleScopeAction -> dispatchModuleScope(intent)
               else -> dispatchPackageChanged(intent)
             }

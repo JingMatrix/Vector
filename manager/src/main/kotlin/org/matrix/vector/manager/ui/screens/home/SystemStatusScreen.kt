@@ -99,6 +99,7 @@ fun SystemStatusScreen(
     val hiddenIcon by viewModel.hiddenIcon.collectAsStateWithLifecycle()
     val moduleUpdatedNotification by
         viewModel.moduleUpdatedNotification.collectAsStateWithLifecycle()
+    val restrictLaunchSources by viewModel.restrictLaunchSources.collectAsStateWithLifecycle()
     val presence by viewModel.presence.collectAsStateWithLifecycle()
     val managerInstall by viewModel.managerInstall.collectAsStateWithLifecycle()
 
@@ -237,6 +238,15 @@ fun SystemStatusScreen(
                     checked = hiddenIcon,
                     enabled = daemonAlive,
                     onCheckedChange = viewModel::setForcedLauncherIcons,
+                )
+            }
+            item {
+                FrameworkToggle(
+                    title = stringResource(R.string.restrict_launch_sources),
+                    subtitle = stringResource(R.string.restrict_launch_sources_summary),
+                    checked = restrictLaunchSources,
+                    enabled = daemonAlive,
+                    onCheckedChange = viewModel::setRestrictLaunchSources,
                 )
             }
 

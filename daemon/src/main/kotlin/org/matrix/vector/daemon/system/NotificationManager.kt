@@ -128,7 +128,12 @@ object NotificationManager {
             .setContentTitle(context.getString(R.string.vector_running_notification_title))
             .setContentText(context.getString(R.string.vector_running_notification_content))
             .setSmallIcon(getNotificationIcon())
-            .setContentIntent(pi)
+            .apply {
+              // The content intent is the way in through the shade. When launches are restricted
+              // to the root manager it is not installed at all, so the notification reports a
+              // status and nothing else.
+              if (!PreferenceStore.isRestrictLaunchSources()) setContentIntent(pi)
+            }
             .setVisibility(Notification.VISIBILITY_SECRET)
             .setOngoing(true)
             .build()
@@ -574,7 +579,9 @@ object NotificationManager {
             .setContentTitle(title)
             .setContentText(content)
             .setSmallIcon(getNotificationIcon())
-            .setContentIntent(pi)
+            .apply {
+              if (!PreferenceStore.isRestrictLaunchSources()) setContentIntent(pi)
+            }
             .setVisibility(Notification.VISIBILITY_SECRET)
             .setAutoCancel(true)
             .setStyle(Notification.BigTextStyle().bigText(content))

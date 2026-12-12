@@ -24,11 +24,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PriorityHigh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -250,7 +250,7 @@ private fun StatusIndicator(
 
     val icon =
         when (tone) {
-            StatusTone.Active -> Icons.Rounded.Check
+            StatusTone.Active -> Icons.Rounded.Settings
             StatusTone.Warning -> Icons.Rounded.PriorityHigh
             StatusTone.Error -> Icons.Rounded.Close
             StatusTone.Neutral -> null

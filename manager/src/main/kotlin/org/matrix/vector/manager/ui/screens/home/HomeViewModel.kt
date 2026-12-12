@@ -213,6 +213,8 @@ class HomeViewModel(
     private val _moduleUpdatedNotification = MutableStateFlow(true)
     val moduleUpdatedNotification: StateFlow<Boolean> = _moduleUpdatedNotification.asStateFlow()
 
+    val restrictLaunchSources: StateFlow<Boolean> = ServiceLocator.settings.restrictLaunchSources
+
     // True is the platform's own default for `show_hidden_icon_apps_enabled`, so the switch shows
     // what the system is doing on a device where nobody has touched it rather than reading "off"
     // until the daemon answers.
@@ -536,6 +538,10 @@ class HomeViewModel(
             .onSuccess { _moduleUpdatedNotification.value = it }
             .onFailure { e -> logW("status: module-updated notification toggle unread", e) }
         daemon
+            .isRestrictLaunchSources()
+            .onSuccess { ServiceLocator.settings.setRestrictLaunchSources(it) }
+            .onFailure { e -> logW("status: restrict-launch-sources toggle unread", e) }
+        daemon
             .isStatusNotificationEnabled()
             .onSuccess { enabled ->
                 _statusNotification.value = enabled
@@ -589,6 +595,17 @@ class HomeViewModel(
                 .onSuccess { _moduleUpdatedNotification.value = enabled }
                 .onFailure { e ->
                     logE("framework: setting module-updated notification to $enabled failed", e)
+                }
+        }
+    }
+
+    fun setRestrictLaunchSources(enabled: Boolean) {
+        viewModelScope.launch {
+            daemon
+                .setRestrictLaunchSources(enabled)
+                .onSuccess { ServiceLocator.settings.setRestrictLaunchSources(enabled) }
+                .onFailure { e ->
+                    logE("framework: setting restrict-launch-sources to $enabled failed", e)
                 }
         }
     }
