@@ -1,6 +1,7 @@
 package org.matrix.vector.manager.ui.screens.home
 
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -124,6 +125,13 @@ fun HomeAppearanceSheet(onDismiss: () -> Unit) {
     }
 
     ModalBottomSheet(onDismissRequest = ::hideThenDismiss, sheetState = sheetState) {
+        // Material3's ModalBottomSheet intercepts the system back gesture itself and plays its
+        // own "predictive back" — a scale-down of the sheet. That is not the same motion as the
+        // one the sheet closes with by its own animation, and it is what the reader sees as the
+        // window shrinking. Registering a BackHandler here runs before Material's (last
+        // registered wins), so the back gesture is answered by the same hide-then-dismiss the
+        // scrim and the drag use, and the sheet fades out instead of shrinking.
+        BackHandler(enabled = true) { hideThenDismiss() }
         LocalizedOverlay {
             Column(
                 modifier =
