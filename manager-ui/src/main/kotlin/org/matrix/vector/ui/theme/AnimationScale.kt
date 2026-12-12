@@ -160,7 +160,7 @@ fun <T> ScaledCrossfade(
     val f = remember(scale, kind, context) { scale.factor(context, kind) }
     Crossfade(
         targetState = targetState,
-        animationSpec = tweenScaled<T>(DEFAULT_MS, f),
+        animationSpec = tweenScaled<Float>(DEFAULT_MS, f),
         label = label,
         content = content,
     )

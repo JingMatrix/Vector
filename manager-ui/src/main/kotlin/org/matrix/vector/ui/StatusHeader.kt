@@ -1,8 +1,12 @@
 package org.matrix.vector.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,18 +34,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -56,38 +56,21 @@ import org.matrix.vector.ui.ambience.AmbientSurface
  *
  * A host maps its own state onto these: Vector's framework Active/Degraded/Inactive/Checking,
  * LSPatch's Shizuku granted/ungranted. Each drives the container colour, the badge's shape and
- * motion, and its glyph — so state is carried by shape and motion as well as hue, since under
- * Material You the hue is the wallpaper's to choose and colour alone can never be the signal.
+ * motion, and its glyph.
  */
 enum class StatusTone {
-    /** Everything is running. Primary container, a rounded square, a slow breath, a tick. */
     Active,
-
-    /** Running with a caveat. Tertiary container, a softer form, a caution mark. */
     Warning,
-
-    /** Not running. Error container, a circle, a cross. */
     Error,
-
-    /** The moment before it is known. Surface container, a circle, no glyph. */
     Neutral,
 }
 
 /**
- * The top-of-app status pane, with a living [AmbientSurface] behind it — the shared hero both
- * managers open on.
+ * The top-of-app status pane, with a living [AmbientSurface] behind it.
  *
- * There is no app bar above it and no separate status row: a bar naming the app spends a whole row
- * on what the launcher, the task switcher and the system already say, and that row goes instead to
- * the one thing genuinely unknown on opening the app. The pane is full-bleed and runs under the
- * status bar, tinted by [tone], with only its bottom corners rounded so it reads as one pane hanging
- * from the top edge.
- *
- * Everything a host differs on is a parameter: the [brand] and [statusWord], the [detail] line
- * (rendered by the host in the colour handed to it), and whether the badge opens anything
- * ([onOpenStatus] — null makes it a non-navigating indicator, which is how LSPatch shows Shizuku
- * state with no status page behind it). The appearance and language buttons appear only when their
- * callbacks are supplied.
+ * There is no app bar above it and no separate status row. The pane is full-bleed and runs under
+ * the status bar, tinted by [tone], with only its bottom corners rounded so it reads as one pane
+ * hanging from the top edge.
  */
 @Composable
 fun StatusHeader(
@@ -135,8 +118,6 @@ fun StatusHeader(
         modifier =
             modifier
                 .fillMaxWidth()
-                // Square at the top so it meets the screen edge, rounded at the bottom so it reads
-                // as one pane hanging from it.
                 .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
                 .background(
                     Brush.verticalGradient(
@@ -144,8 +125,6 @@ fun StatusHeader(
                     )
                 )
     ) {
-        // matchParentSize, NOT fillMaxSize: a Box child that fills its maximum constraint drags the
-        // Box to full height with it; matchParentSize sizes to whatever the content settled on.
         AmbientSurface(
             kind = ambience,
             tint = onContainer,
@@ -158,8 +137,6 @@ fun StatusHeader(
                 Modifier.windowInsetsPadding(WindowInsets.statusBars)
                     .padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 20.dp)
         ) {
-            // The ambient surface gets the upper part of the pane to itself; the status settles at
-            // the bottom, where it sits on the surface rather than floating above a gap.
             Spacer(Modifier.height(66.dp))
 
             Row(verticalAlignment = Alignment.Top) {
@@ -198,9 +175,6 @@ fun StatusHeader(
                                 color = onContainer,
                             )
                         }
-                        // Neither is a gear. What they open governs how the app presents itself —
-                        // its colours and its language — rather than what it does. Shown only when
-                        // the host wires them.
                         if (onOpenAppearance != null || onOpenLanguage != null) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (onOpenAppearance != null) {
@@ -234,8 +208,6 @@ fun StatusHeader(
                     }
                     if (detail != null) {
                         Spacer(Modifier.height(2.dp))
-                        // The full content colour, so a host that marks part of the line (an update
-                        // dot) can use it and dim the rest itself.
                         detail(onContainer)
                     }
                 }
@@ -245,10 +217,9 @@ fun StatusHeader(
 }
 
 /**
- * The status badge: a shape that changes with [tone], a breath while Active, and — only when it is a
- * door to somewhere ([onClick] non-null) and [hint] is set — a periodic turn into a gear, the one
- * symbol everyone reads as "there are settings here". When [onClick] is null it is a pure indicator:
- * no ripple, no gear, nothing to press.
+ * The status badge: a shape that changes with [tone], a breath while Active, and — only when it is
+ * a door to somewhere ([onClick] non-null) — the tone's own glyph. No gear, no morph: the badge
+ * reports a state and nothing else.
  */
 @Composable
 private fun StatusIndicator(
@@ -285,14 +256,11 @@ private fun StatusIndicator(
             StatusTone.Neutral -> null
         }
 
-    val morph by
-        animateFloatAsState(if (asGear) 1f else 0f, tween(MORPH_MS), label = "indicatorMorph")
-
     val base =
         Modifier.size(52.dp)
             .scale(if (tone == StatusTone.Active) pulse else 1f)
             .clip(RoundedCornerShape(percent = corner.toInt()))
-            .background(tint.copy(alpha = lerp(RESTING_FILL, HINTING_FILL, morph)))
+            .background(tint.copy(alpha = RESTING_FILL))
     Box(
         modifier =
             (if (onClick == null) base else base.clickable(onClick = onClick)).semantics {
@@ -301,17 +269,11 @@ private fun StatusIndicator(
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(26.dp),
-            )
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
         }
     }
 }
 
-/** Keeps the gradient's lower stop opaque; a translucent stop would show the list scrolling under. */
 @Composable
 private fun Color.compositeOverSurface(): Color {
     val surface = MaterialTheme.colorScheme.surface
@@ -323,10 +285,6 @@ private fun Color.compositeOverSurface(): Color {
     )
 }
 
-/** One of the two stacked buttons beside the wordmark. */
 private val ICON_BUTTON = 38.dp
-
-private const val FULL_TURN = 360f
-
-/** The height of the row the wordmark shares with those buttons; the badge is centred against it. */
 private val HEADLINE_ROW = ICON_BUTTON * 2
+private const val RESTING_FILL = 0.15f
