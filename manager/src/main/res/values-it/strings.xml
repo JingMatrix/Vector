@@ -432,4 +432,17 @@
     <string name="action_install_other_user_prompt_app">Scegli l’utente per cui installare questa app.</string>
     <string name="action_installed_other_user">Installato per %1$s.</string>
     <string name="action_install_other_user_failed">Impossibile installare per %1$s.</string>
+    <string name="module_updated_notification">Module update notice</string>
+    <string name="module_updated_notification_summary">A notice in the shade when a module is updated, or when a newly installed one has not been activated yet.</string>
+    <string name="settings_splash">Opening animation</string>
+    <string name="settings_splash_summary">Show the Winged Victory while Vector starts. Off: the app appears as soon as the daemon has answered.</string>
+    <string name="appearance_motion">Page animations</string>
+    <string name="appearance_motion_off">Off</string>
+    <string name="appearance_motion_fast">Fast</string>
+    <string name="appearance_motion_default">Default</string>
+    <string name="appearance_motion_slow">Slow</string>
+    <string name="modules_update_check">Check for module updates</string>
+    <string name="modules_update_check_summary">Off: no version check against the store, and no update badge on any module.</string>
+    <string name="action_update_check_disabled">Update checks are off</string>
+    <string name="action_update_check_disabled_summary">Turn them on in the Modules filter menu to see whether this module is out of date.</string>
 </resources>
