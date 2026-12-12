@@ -314,6 +314,20 @@ class FakeManagerService(
 
     override fun setIncludeNewApps(packageName: String?, userId: Int, enable: Boolean): Boolean =
         real?.setIncludeNewApps(packageName, userId, enable) ?: false
+
+    override fun isModuleUpdatedNotificationEnabled(): Boolean =
+        real?.isModuleUpdatedNotificationEnabled ?: true
+
+    override fun setModuleUpdatedNotificationEnabled(enabled: Boolean) {
+        real?.setModuleUpdatedNotificationEnabled(enabled)
+    }
+
+    override fun isRestrictLaunchSources(): Boolean =
+        real?.isRestrictLaunchSources ?: false
+
+    override fun setRestrictLaunchSources(enabled: Boolean) {
+        real?.setRestrictLaunchSources(enabled)
+    }
 }
 
 /**

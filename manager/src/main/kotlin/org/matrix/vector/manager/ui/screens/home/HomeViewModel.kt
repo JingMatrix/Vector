@@ -209,6 +209,12 @@ class HomeViewModel(
     private val _statusNotification = MutableStateFlow(true)
     val statusNotification: StateFlow<Boolean> = _statusNotification.asStateFlow()
 
+    // True is the daemon default, as `statusNotification` above is.
+    private val _moduleUpdatedNotification = MutableStateFlow(true)
+    val moduleUpdatedNotification: StateFlow<Boolean> = _moduleUpdatedNotification.asStateFlow()
+
+    val restrictLaunchSources: StateFlow<Boolean> = ServiceLocator.settings.restrictLaunchSources
+
     // True is the platform's own default for `show_hidden_icon_apps_enabled`, so the switch shows
     // what the system is doing on a device where nobody has touched it rather than reading "off"
     // until the daemon answers.
@@ -528,6 +534,14 @@ class HomeViewModel(
         // that is simply not running.
         if (!daemon.isAlive) return
         daemon
+            .isModuleUpdatedNotificationEnabled()
+            .onSuccess { _moduleUpdatedNotification.value = it }
+            .onFailure { e -> logW("status: module-updated notification toggle unread", e) }
+        daemon
+            .isRestrictLaunchSources()
+            .onSuccess { ServiceLocator.settings.setRestrictLaunchSources(it) }
+            .onFailure { e -> logW("status: restrict-launch-sources toggle unread", e) }
+        daemon
             .isStatusNotificationEnabled()
             .onSuccess { enabled ->
                 _statusNotification.value = enabled
@@ -570,6 +584,28 @@ class HomeViewModel(
                 }
                 .onFailure { e ->
                     logE("framework: setting the status notification to $enabled failed", e)
+                }
+        }
+    }
+
+    fun setModuleUpdatedNotification(enabled: Boolean) {
+        viewModelScope.launch {
+            daemon
+                .setModuleUpdatedNotificationEnabled(enabled)
+                .onSuccess { _moduleUpdatedNotification.value = enabled }
+                .onFailure { e ->
+                    logE("framework: setting module-updated notification to $enabled failed", e)
+                }
+        }
+    }
+
+    fun setRestrictLaunchSources(enabled: Boolean) {
+        viewModelScope.launch {
+            daemon
+                .setRestrictLaunchSources(enabled)
+                .onSuccess { ServiceLocator.settings.setRestrictLaunchSources(enabled) }
+                .onFailure { e ->
+                    logE("framework: setting restrict-launch-sources to $enabled failed", e)
                 }
         }
     }

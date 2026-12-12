@@ -425,4 +425,24 @@
     <string name="action_install_other_user_prompt_app">Pilih pengguna untuk memasang aplikasi ini.</string>
     <string name="action_installed_other_user">Terpasang untuk %1$s.</string>
     <string name="action_install_other_user_failed">Tidak dapat memasang untuk %1$s.</string>
+    <string name="module_updated_notification">Notifikasi pembaruan modul</string>
+    <string name="module_updated_notification_summary">Pemberitahuan di panel saat modul diperbarui, atau saat modul yang baru dipasang belum diaktifkan.</string>
+    <string name="settings_splash">Animasi pembuka</string>
+    <string name="settings_splash_summary">Tampilkan Winged Victory saat Vector mulai. Nonaktif: aplikasi muncul begitu daemon menjawab.</string>
+    <string name="appearance_motion">Animasi halaman</string>
+    <string name="appearance_motion_off">Nonaktif</string>
+    <string name="appearance_motion_fast">Cepat</string>
+    <string name="appearance_motion_default">Bawaan</string>
+    <string name="appearance_motion_slow">Lambat</string>
+    <string name="modules_update_check">Periksa pembaruan modul</string>
+    <string name="modules_update_check_summary">Nonaktif: tidak ada pemeriksaan versi ke toko, dan tidak ada lencana pembaruan pada modul mana pun.</string>
+    <string name="action_update_check_disabled">Pemeriksaan pembaruan nonaktif</string>
+    <string name="action_update_check_disabled_summary">Aktifkan di menu filter Modul untuk melihat apakah modul ini sudah usang.</string>
+    <string name="appearance_motion_system">Sistem</string>
+    <string name="appearance_motion_custom">Kustom</string>
+    <string name="animation_window_scale">Skala animasi jendela</string>
+    <string name="animation_transition_scale">Skala animasi transisi</string>
+    <string name="animation_animator_scale">Skala durasi animator</string>
+    <string name="restrict_launch_sources">Hanya manajer root yang dapat membuka Vector</string>
+    <string name="restrict_launch_sources_summary">Menonaktifkan ketukan pada notifikasi, kode panggil, pintasan layar utama, dan salinan yang terpasang. Tombol tindakan di manajer root tetap berfungsi.</string>
 </resources>

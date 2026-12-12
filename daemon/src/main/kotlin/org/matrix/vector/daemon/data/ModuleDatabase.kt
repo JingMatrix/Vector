@@ -454,6 +454,48 @@ object ModuleDatabase {
   }
 
   /**
+   * Appends [appPackage] to the scope of every module in [userId] that takes new apps.
+   *
+   * Incremental on purpose: [setModuleScope] rewrites the whole set and would race the scope
+   * editor. One insert per matching module, one cache rebuild at the end.
+   *
+   * A module that fixes its own scope is left alone unless it already named this package — the
+   * flag asks to follow new apps, not to overrule what the module said. The framework is stored
+   * under user 0 whoever asked, so a package called `system` joins every holder's scope.
+   */
+  fun appendAutoIncludedPackage(appPackage: String, userId: Int) {
+    val modules = modulesIncludingNewApps(userId)
+    if (modules.isEmpty()) return
+
+    val db = dbHelper.writableDatabase
+    var changed = false
+    db.beginTransaction()
+    try {
+      for (modulePkg in modules) {
+        ConfigCache.staticScopeOf(modulePkg)?.let { claimed ->
+          if (appPackage !in claimed) continue
+        }
+        val mid = moduleIdOf(db, modulePkg) ?: continue
+        val values =
+            ContentValues().apply {
+              put("mid", mid)
+              put("app_pkg_name", appPackage)
+              put("user_id", if (appPackage == "system") 0 else userId)
+            }
+        if (db.insertWithOnConflict("scope", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L) {
+          changed = true
+        }
+      }
+      db.setTransactionSuccessful()
+    } catch (e: Exception) {
+      Log.e(TAG, "Failed to auto-include $appPackage for user $userId", e)
+    } finally {
+      db.endTransaction()
+    }
+    if (changed) ConfigCache.requestCacheUpdate()
+  }
+
+  /**
    * The `mid` of a module row, or null. `simpleQueryForLong` throws on no row, so a caller that
    * must tell an unknown package from a known one cannot use it bare.
    */

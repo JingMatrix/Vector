@@ -476,4 +476,24 @@
     <string name="action_install_other_user_prompt_app">اختر المستخدم الذي تريد تثبيت هذا التطبيق له.</string>
     <string name="action_installed_other_user">تم التثبيت لـ %1$s.</string>
     <string name="action_install_other_user_failed">تعذّر التثبيت لـ %1$s.</string>
+    <string name="module_updated_notification">إشعار تحديث الوحدة</string>
+    <string name="module_updated_notification_summary">إشعار في لوحة الإشعارات عند تحديث وحدة، أو عند تثبيت وحدة جديدة لم يتم تنشيطها بعد.</string>
+    <string name="settings_splash">رسوم بدء التشغيل</string>
+    <string name="settings_splash_summary">عرض النصر المجنح أثناء بدء Vector. عند الإيقاف: يظهر التطبيق بمجرد استجابة الخدمة الخفية.</string>
+    <string name="appearance_motion">رسوم متحركة للصفحة</string>
+    <string name="appearance_motion_off">إيقاف</string>
+    <string name="appearance_motion_fast">سريعة</string>
+    <string name="appearance_motion_default">افتراضية</string>
+    <string name="appearance_motion_slow">بطيئة</string>
+    <string name="modules_update_check">التحقق من تحديثات الوحدات</string>
+    <string name="modules_update_check_summary">عند الإيقاف: لا تحقق من الإصدارات في المتجر، ولا شارة تحديث على أي وحدة.</string>
+    <string name="action_update_check_disabled">فحوصات التحديث متوقفة</string>
+    <string name="action_update_check_disabled_summary">شغّلها من قائمة تصفية الوحدات لمعرفة ما إذا كانت هذه الوحدة قديمة.</string>
+    <string name="appearance_motion_system">النظام</string>
+    <string name="appearance_motion_custom">مخصص</string>
+    <string name="animation_window_scale">مقياس حركة النافذة</string>
+    <string name="animation_transition_scale">مقياس حركة الانتقال</string>
+    <string name="animation_animator_scale">مقياس مدة المُحرّك</string>
+    <string name="restrict_launch_sources">مدير الروت فقط يمكنه فتح Vector</string>
+    <string name="restrict_launch_sources_summary">يلغي النقر على الإشعار، ورمز الاتصال، واختصارات الشاشة الرئيسية، والنسخة المثبتة. يظل زر الإجراء في مدير الروت يعمل.</string>
 </resources>

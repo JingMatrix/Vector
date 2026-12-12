@@ -113,6 +113,7 @@ import org.matrix.vector.manager.ui.components.PackageActionSheet
 import org.matrix.vector.ui.SearchField
 import org.matrix.vector.ui.ScrollingLabel
 import org.matrix.vector.ui.theme.Mono
+import org.matrix.vector.manager.ui.components.FrameworkIcon
 
 class ScopeViewModelFactory(private val packageName: String, private val userId: Int) :
     ViewModelProvider.Factory {
@@ -977,15 +978,20 @@ private fun AppRow(
                 )
                 .semantics { role = Role.Checkbox },
         leadingContent = {
-            // The ring is drawn outside the icon rather than tinting it: an app icon is the user's
-            // own landmark for finding a row and recolouring it would destroy that.
-            AppIcon(
-                applicationInfo = app.applicationInfo,
-                contentDescription = null,
-                size = 36.dp,
-                modifier =
-                    Modifier.border(width = 2.dp, color = ring, shape = CircleShape).padding(4.dp),
-            )
+            // The ring is drawn outside the icon rather than tinting it: an app icon is the
+            // reader's own landmark for finding a row and recolouring it would destroy that.
+            val iconModifier =
+                Modifier.border(width = 2.dp, color = ring, shape = CircleShape).padding(4.dp)
+            if (app.packageName == SYSTEM_FRAMEWORK_PACKAGE) {
+                FrameworkIcon(modifier = iconModifier, size = 36.dp)
+            } else {
+                AppIcon(
+                    applicationInfo = app.applicationInfo,
+                    contentDescription = null,
+                    size = 36.dp,
+                    modifier = iconModifier,
+                )
+            }
         },
         supportingContent = {
             Column {

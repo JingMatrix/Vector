@@ -73,7 +73,7 @@ interface IManagerService {
      * transaction ids follow declaration order, this number is the only thing standing between a
      * mismatched pair and a call that lands on the wrong method.</p>
      */
-    const int PROTOCOL_VERSION = 3;
+    const int PROTOCOL_VERSION = 5;
 
     /**
      * Which generation of this interface the daemon implements, never below 1.
@@ -394,6 +394,27 @@ interface IManagerService {
      * disagrees with the switch.
      */
     void setStatusNotificationEnabled(boolean enabled);
+
+    /**
+     * Whether the daemon posts a notice when a module is updated, or when a freshly installed
+     * module has not been activated yet. True on a device where nobody has said otherwise.
+     */
+    boolean isModuleUpdatedNotificationEnabled();
+
+    /**
+     * Sets that. Takes effect from the next notice; nothing already on screen is taken down.
+     */
+    void setModuleUpdatedNotificationEnabled(boolean enabled);
+    /**
+     * True when only the root manager's action button may open the manager. Everything else —
+     * the notification, the dialer code, a pinned shortcut, an installed copy, `am start` — is
+     * refused while this is on.
+     */
+    boolean isRestrictLaunchSources();
+
+    /** Sets that. Takes effect on the next launch attempt; nothing already running is closed. */
+    void setRestrictLaunchSources(boolean enabled);
+
 
     /**
      * Whether the daemon is capturing the verbose log. True on a device where nobody has said

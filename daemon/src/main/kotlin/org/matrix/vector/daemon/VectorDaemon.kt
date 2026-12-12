@@ -133,6 +133,7 @@ object VectorDaemon {
 
     applyNotificationWorkaround()
 
+
     // Read this before `sendToBridge`, which leaves the main thread at euid 1000: the config
     // database lives under a directory only root can enter, so the first process to open it has
     // to do so while we still have root. On a successful injection a binder thread opens it for
