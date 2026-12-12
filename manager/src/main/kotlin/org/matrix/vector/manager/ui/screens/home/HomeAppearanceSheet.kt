@@ -103,6 +103,8 @@ import androidx.compose.material.icons.rounded.Animation
  * than a screen: change the surface or the theme and you can watch it happen without losing your
  * place.
  */
+private enum class AnimateWhich { Window, Transition, Animator }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeAppearanceSheet(onDismiss: () -> Unit) {
@@ -341,8 +343,6 @@ LocalizedOverlay {
         )
     }
 }
-
-private enum class AnimateWhich { Window, Transition, Animator }
 
 @Composable
 private fun AnimateScaleDialog(
