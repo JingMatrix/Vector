@@ -215,6 +215,15 @@ fun SystemStatusScreen(
             }
             item {
                 FrameworkToggle(
+                    title = stringResource(R.string.restrict_launch_sources),
+                    subtitle = stringResource(R.string.restrict_launch_sources_summary),
+                    checked = restrictLaunchSources,
+                    enabled = daemonAlive,
+                    onCheckedChange = viewModel::setRestrictLaunchSources,
+                )
+            }
+            item {
+                FrameworkToggle(
                     title = stringResource(R.string.module_updated_notification),
                     subtitle = stringResource(R.string.module_updated_notification_summary),
                     checked = moduleUpdatedNotification,
@@ -240,15 +249,12 @@ fun SystemStatusScreen(
                     onCheckedChange = viewModel::setForcedLauncherIcons,
                 )
             }
-            item {
-                FrameworkToggle(
-                    title = stringResource(R.string.restrict_launch_sources),
-                    subtitle = stringResource(R.string.restrict_launch_sources_summary),
-                    checked = restrictLaunchSources,
-                    enabled = daemonAlive,
-                    onCheckedChange = viewModel::setRestrictLaunchSources,
-                )
-            }
+
+
+
+
+
+
 
             // How to get back in. Only parasitically: installed, the manager has a launcher icon
             // like any other app and none of this means anything.

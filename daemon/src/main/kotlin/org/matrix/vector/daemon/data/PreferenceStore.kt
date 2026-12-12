@@ -86,7 +86,7 @@ object PreferenceStore {
   }
 
   fun isStatusNotificationEnabled(): Boolean =
-      getModulePrefs("lspd", 0, "config")["enable_status_notification"] as? Boolean ?: true
+      getModulePrefs("lspd", 0, "config")["enable_status_notification"] as? Boolean ?: false
 
   fun setStatusNotification(enabled: Boolean) =
       updateModulePref("lspd", 0, "config", "enable_status_notification", enabled)

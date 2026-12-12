@@ -175,8 +175,21 @@ fun StatusHeader(
                                 color = onContainer,
                             )
                         }
-                        if (onOpenAppearance != null || onOpenLanguage != null) {
+                        if (onOpenStatus != null || onOpenAppearance != null || onOpenLanguage != null) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (onOpenStatus != null) {
+                                    IconButton(
+                                        onClick = onOpenStatus,
+                                        modifier = Modifier.size(ICON_BUTTON),
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Settings,
+                                            contentDescription = statusContentDescription,
+                                            tint = onContainer,
+                                            modifier = Modifier.size(21.dp),
+                                        )
+                                    }
+                                }
                                 if (onOpenAppearance != null) {
                                     IconButton(
                                         onClick = onOpenAppearance,
