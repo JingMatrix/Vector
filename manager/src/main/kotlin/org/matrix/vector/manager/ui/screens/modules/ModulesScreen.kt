@@ -636,19 +636,6 @@ private fun ModuleFilterButton(
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
 LocalizedOverlay {
 
-            ModuleFilter.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(option.labelRes())) },
-                    trailingIcon = {
-                        if (option == filter) Icon(Icons.Rounded.Check, contentDescription = null)
-                    },
-                    onClick = {
-                        onFilterChange(option)
-                        menuOpen = false
-                    },
-                )
-            }
-            HorizontalDivider()
             val updateCheck by
                 ServiceLocator.settings.moduleUpdateCheck.collectAsStateWithLifecycle()
             DropdownMenuItem(
@@ -661,6 +648,19 @@ LocalizedOverlay {
                 },
                 onClick = { ServiceLocator.settings.setModuleUpdateCheck(!updateCheck) },
             )
+            HorizontalDivider()
+            ModuleFilter.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(option.labelRes())) },
+                    trailingIcon = {
+                        if (option == filter) Icon(Icons.Rounded.Check, contentDescription = null)
+                    },
+                    onClick = {
+                        onFilterChange(option)
+                        menuOpen = false
+                    },
+                )
+            }
             HorizontalDivider()
             ModuleSort.entries.forEach { option ->
                 DropdownMenuItem(

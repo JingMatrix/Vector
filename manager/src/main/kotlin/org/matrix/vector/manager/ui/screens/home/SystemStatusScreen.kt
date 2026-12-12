@@ -214,6 +214,15 @@ fun SystemStatusScreen(
             }
             item {
                 FrameworkToggle(
+                    title = stringResource(R.string.module_updated_notification),
+                    subtitle = stringResource(R.string.module_updated_notification_summary),
+                    checked = moduleUpdatedNotification,
+                    enabled = daemonAlive,
+                    onCheckedChange = viewModel::setModuleUpdatedNotification,
+                )
+            }
+            item {
+                FrameworkToggle(
                     title = stringResource(R.string.status_notification),
                     subtitle = stringResource(R.string.status_notification_summary),
                     checked = statusNotification,
@@ -228,15 +237,6 @@ fun SystemStatusScreen(
                     checked = hiddenIcon,
                     enabled = daemonAlive,
                     onCheckedChange = viewModel::setForcedLauncherIcons,
-                )
-            }
-            item {
-                FrameworkToggle(
-                    title = stringResource(R.string.module_updated_notification),
-                    subtitle = stringResource(R.string.module_updated_notification_summary),
-                    checked = moduleUpdatedNotification,
-                    enabled = daemonAlive,
-                    onCheckedChange = viewModel::setModuleUpdatedNotification,
                 )
             }
 

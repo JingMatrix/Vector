@@ -471,4 +471,9 @@
     <string name="modules_update_check_summary">כבוי: ללא בדיקת גרסאות מול החנות, וללא תג עדכון על אף מודול.</string>
     <string name="action_update_check_disabled">בדיקות העדכון כבויות</string>
     <string name="action_update_check_disabled_summary">הפעל אותן בתפריט המסנן של מודולים כדי לראות אם מודול זה מיושן.</string>
+    <string name="appearance_motion_system">System</string>
+    <string name="appearance_motion_custom">Custom</string>
+    <string name="animation_window_scale">Window animation scale</string>
+    <string name="animation_transition_scale">Transition animation scale</string>
+    <string name="animation_animator_scale">Animator duration scale</string>
 </resources>

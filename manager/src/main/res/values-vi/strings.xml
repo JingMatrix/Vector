@@ -434,4 +434,9 @@
     <string name="modules_update_check_summary">Tắt: không kiểm tra phiên bản với cửa hàng và không có huy hiệu cập nhật trên bất kỳ mô-đun nào.</string>
     <string name="action_update_check_disabled">Kiểm tra cập nhật đang tắt</string>
     <string name="action_update_check_disabled_summary">Bật chúng trong menu bộ lọc Mô-đun để xem mô-đun này có lỗi thời hay không.</string>
+    <string name="appearance_motion_system">System</string>
+    <string name="appearance_motion_custom">Custom</string>
+    <string name="animation_window_scale">Window animation scale</string>
+    <string name="animation_transition_scale">Transition animation scale</string>
+    <string name="animation_animator_scale">Animator duration scale</string>
 </resources>

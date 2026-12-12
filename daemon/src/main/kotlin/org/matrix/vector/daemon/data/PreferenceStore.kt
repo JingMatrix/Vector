@@ -98,7 +98,7 @@ object PreferenceStore {
       updateModulePref("lspd", 0, "config", "enable_verbose_log", enabled)
 
   fun isModuleUpdatedNotificationEnabled(): Boolean =
-      getModulePrefs("lspd", 0, "config")["enable_module_updated_notification"] as? Boolean ?: true
+      getModulePrefs("lspd", 0, "config")["enable_module_updated_notification"] as? Boolean ?: false
 
   fun setModuleUpdatedNotification(enabled: Boolean) =
       updateModulePref("lspd", 0, "config", "enable_module_updated_notification", enabled)

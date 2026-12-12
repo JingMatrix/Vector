@@ -36,6 +36,8 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Reorder
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Slider
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -125,16 +127,27 @@ fun HomeAppearanceSheet(onDismiss: () -> Unit) {
     val windowMonths by settings.activityWindowMonths.collectAsStateWithLifecycle()
     val openExternally by settings.openLinksExternally.collectAsStateWithLifecycle()
     val splash by settings.splashEnabled.collectAsStateWithLifecycle()
-    val motion by settings.motionScale.collectAsStateWithLifecycle()
+    val motionSystem by settings.motionSystem.collectAsStateWithLifecycle()
+    val windowScale by settings.windowAnimationScale.collectAsStateWithLifecycle()
+    val transitionScale by settings.transitionAnimationScale.collectAsStateWithLifecycle()
+    val animatorScale by settings.animatorDurationScale.collectAsStateWithLifecycle()
 
     // Every value stays enabled, deliberately. Dropping PartiallyExpanded removes the half-height
     // stop, which is the only thing a drag on a sheet can *do* other than dismiss it, so a sheet
     // taller than half the screen would open at full height and could not be made smaller. Left
     // alone, Material caps that stop at the sheet's own height, so short sheets still open at
     // their own height and nothing gains a useless drag.
+    var animateWhich by remember { mutableStateOf<AnimateWhich?>(null) }
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun hideThenDismiss() {
+        scope.launch {
+            sheetState.hide()
+            onDismiss()
+        }
+    }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(onDismissRequest = ::hideThenDismiss, sheetState = sheetState) {
 LocalizedOverlay {
 
         Column(
@@ -170,14 +183,41 @@ LocalizedOverlay {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
             SheetHeading(stringResource(R.string.appearance_motion), Icons.Rounded.Animation)
-            ChoiceRow {
-                listOf(0f, 0.5f, 1f, 1.5f).forEach { value ->
-                    FilterChip(
-                        selected = motion == value,
-                        onClick = { settings.setMotionScale(value) },
-                        label = { Text(motionLabel(value)) },
-                    )
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            ) {
+                listOf(true, false).forEachIndexed { index, system ->
+                    SegmentedButton(
+                        selected = motionSystem == system,
+                        onClick = { settings.setMotionSystem(system) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                    ) {
+                        Text(stringResource(
+                            if (system) R.string.appearance_motion_system
+                            else R.string.appearance_motion_custom
+                        ))
+                    }
                 }
+            }
+            if (!motionSystem) {
+                SheetAction(
+                    title = stringResource(R.string.animation_window_scale),
+                    icon = Icons.Rounded.Animation,
+                    subtitle = "%.2fx".format(windowScale),
+                    onClick = { animateWhich = AnimateWhich.Window },
+                )
+                SheetAction(
+                    title = stringResource(R.string.animation_transition_scale),
+                    icon = Icons.Rounded.Animation,
+                    subtitle = "%.2fx".format(transitionScale),
+                    onClick = { animateWhich = AnimateWhich.Transition },
+                )
+                SheetAction(
+                    title = stringResource(R.string.animation_animator_scale),
+                    icon = Icons.Rounded.Animation,
+                    subtitle = "%.2fx".format(animatorScale),
+                    onClick = { animateWhich = AnimateWhich.Animator },
+                )
             }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
@@ -249,7 +289,7 @@ LocalizedOverlay {
                     // same frame the container enters edit mode, so the first touch that lands
                     // lands on a panel.
                     navigator.editingPanels = true
-                    onDismiss()
+                    hideThenDismiss()
                 },
                 subtitle = stringResource(UiR.string.settings_rearrange_panels_summary),
             )
@@ -280,7 +320,63 @@ LocalizedOverlay {
 
         }
     }
+
+    animateWhich?.let { which ->
+        AnimateScaleDialog(
+            which = which,
+            current = when (which) {
+                AnimateWhich.Window -> windowScale
+                AnimateWhich.Transition -> transitionScale
+                AnimateWhich.Animator -> animatorScale
+            },
+            onCancel = { animateWhich = null },
+            onConfirm = { value ->
+                when (which) {
+                    AnimateWhich.Window -> settings.setWindowAnimationScale(value)
+                    AnimateWhich.Transition -> settings.setTransitionAnimationScale(value)
+                    AnimateWhich.Animator -> settings.setAnimatorDurationScale(value)
+                }
+                animateWhich = null
+            },
+        )
+    }
 }
+
+private enum class AnimateWhich { Window, Transition, Animator }
+
+@Composable
+private fun AnimateScaleDialog(
+    which: AnimateWhich,
+    current: Float,
+    onCancel: () -> Unit,
+    onConfirm: (Float) -> Unit,
+) {
+    var value by remember(current) { mutableStateOf(current) }
+    val title =
+        stringResource(
+            when (which) {
+                AnimateWhich.Window -> R.string.animation_window_scale
+                AnimateWhich.Transition -> R.string.animation_transition_scale
+                AnimateWhich.Animator -> R.string.animation_animator_scale
+            }
+        )
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(title) },
+        text = {
+            Column {
+                Text("%.2fx".format(value), style = MaterialTheme.typography.headlineSmall)
+                Slider(
+                    value = value,
+                    onValueChange = { value = (it * 100).toInt() / 100f },
+                    valueRange = 0f..1.5f,
+                    steps = 149, // 0.01 steps between 0.00 and 1.50
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(value) }) { Text(stringResource(android.R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) } },
+    )
 }
 
 /**

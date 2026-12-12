@@ -360,20 +360,10 @@ object VectorService : IVectorDaemon.Stub() {
             // Only the modules auto-including in the user this app arrived in. Asked without
             // one, an app installed in a work profile landed in the scope of a module configured
             // only for the owner.
-            ModuleDatabase.modulesIncludingNewApps(userId).forEach { xposedModule ->
-              val scopeList = ModuleDatabase.getModuleScope(xposedModule) ?: mutableListOf()
-
-              val newScope =
-                  ScopeEntry().apply {
-                    this.packageName = moduleName
-                    this.userId = userId
-                  }
-
-              scopeList.add(newScope)
-              if (!ModuleDatabase.setModuleScope(xposedModule, scopeList)) {
-                Log.e(TAG, "Failed to auto-include $moduleName for $xposedModule")
-              }
-            }
+            // Incremental rather than a whole-set rewrite: setModuleScope replaces every row
+            // of the module, which for a single install races the scope editor and ignores the
+            // module's own static scope. appendAutoIncludedPackage checks both.
+            ModuleDatabase.appendAutoIncludedPackage(moduleName, userId)
           }
         }
       }

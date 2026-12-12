@@ -450,4 +450,9 @@
     <string name="modules_update_check_summary">Выкл.: проверка версий в магазине не выполняется, значок обновления не появляется ни у одного модуля.</string>
     <string name="action_update_check_disabled">Проверки обновлений отключены</string>
     <string name="action_update_check_disabled_summary">Включите их в меню фильтров на экране «Модули», чтобы узнать, устарел ли этот модуль.</string>
+    <string name="appearance_motion_system">System</string>
+    <string name="appearance_motion_custom">Custom</string>
+    <string name="animation_window_scale">Window animation scale</string>
+    <string name="animation_transition_scale">Transition animation scale</string>
+    <string name="animation_animator_scale">Animator duration scale</string>
 </resources>

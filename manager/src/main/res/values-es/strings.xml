@@ -445,4 +445,9 @@
     <string name="modules_update_check_summary">Desactivado: sin comprobación de versiones contra la tienda y sin insignia de actualización en ningún módulo.</string>
     <string name="action_update_check_disabled">Las comprobaciones están desactivadas</string>
     <string name="action_update_check_disabled_summary">Actívalas en el menú de filtros de Módulos para ver si este módulo está desactualizado.</string>
+    <string name="appearance_motion_system">System</string>
+    <string name="appearance_motion_custom">Custom</string>
+    <string name="animation_window_scale">Window animation scale</string>
+    <string name="animation_transition_scale">Transition animation scale</string>
+    <string name="animation_animator_scale">Animator duration scale</string>
 </resources>

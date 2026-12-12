@@ -435,4 +435,9 @@
     <string name="modules_update_check_summary">关闭：不会向商店检查版本，也不会在任何模块上显示更新徽标。</string>
     <string name="action_update_check_disabled">更新检查已关闭</string>
     <string name="action_update_check_disabled_summary">在「模块」过滤菜单中开启，即可查看该模块是否已过时。</string>
+    <string name="appearance_motion_system">System</string>
+    <string name="appearance_motion_custom">Custom</string>
+    <string name="animation_window_scale">Window animation scale</string>
+    <string name="animation_transition_scale">Transition animation scale</string>
+    <string name="animation_animator_scale">Animator duration scale</string>
 </resources>

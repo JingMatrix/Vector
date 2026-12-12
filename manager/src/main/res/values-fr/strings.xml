@@ -445,4 +445,9 @@
     <string name="modules_update_check_summary">Désactivé : aucune vérification de version auprès du store, et aucun badge de mise à jour sur un module.</string>
     <string name="action_update_check_disabled">Les vérifications sont désactivées</string>
     <string name="action_update_check_disabled_summary">Activez-les dans le menu de filtres de Modules pour voir si ce module est obsolète.</string>
+    <string name="appearance_motion_system">System</string>
+    <string name="appearance_motion_custom">Custom</string>
+    <string name="animation_window_scale">Window animation scale</string>
+    <string name="animation_transition_scale">Transition animation scale</string>
+    <string name="animation_animator_scale">Animator duration scale</string>
 </resources>

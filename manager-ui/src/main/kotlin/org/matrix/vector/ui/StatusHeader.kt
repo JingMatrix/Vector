@@ -1,14 +1,8 @@
 package org.matrix.vector.ui
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,7 +25,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PriorityHigh
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,8 +47,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import kotlin.random.Random
-import kotlinx.coroutines.delay
 import org.matrix.vector.ui.ambience.AmbienceKind
 import org.matrix.vector.ui.ambience.AmbienceSettings
 import org.matrix.vector.ui.ambience.AmbientSurface
@@ -107,7 +98,6 @@ fun StatusHeader(
     modifier: Modifier = Modifier,
     ambienceSettings: AmbienceSettings = AmbienceSettings.Ephemeral,
     statusContentDescription: String = statusWord,
-    hintStatus: Boolean = false,
     onOpenStatus: (() -> Unit)? = null,
     appearanceLabel: String? = null,
     onOpenAppearance: (() -> Unit)? = null,
@@ -177,7 +167,6 @@ fun StatusHeader(
                     StatusIndicator(
                         tone = tone,
                         tint = onContainer,
-                        hint = hintStatus,
                         onClick = onOpenStatus,
                         contentDescription = statusContentDescription,
                     )
@@ -265,7 +254,6 @@ fun StatusHeader(
 private fun StatusIndicator(
     tone: StatusTone,
     tint: Color,
-    hint: Boolean,
     onClick: (() -> Unit)?,
     contentDescription: String,
 ) {
@@ -297,33 +285,6 @@ private fun StatusIndicator(
             StatusTone.Neutral -> null
         }
 
-    val hinting = hint && onClick != null && tone == StatusTone.Active
-    var asGear by remember { mutableStateOf(false) }
-    val spin = remember { Animatable(0f) }
-
-    LaunchedEffect(hinting) {
-        if (!hinting) {
-            asGear = false
-            return@LaunchedEffect
-        }
-        while (true) {
-            delay(HINT_PERIOD_MS)
-            asGear = true
-            repeat(HINT_TURNS) {
-                if (Random.nextBoolean()) {
-                    spin.animateTo(
-                        spin.value + FULL_TURN,
-                        animationSpec = tween(HINT_TURN_MS, easing = LinearEasing),
-                    )
-                } else {
-                    delay(HINT_TURN_MS.toLong())
-                }
-            }
-            asGear = false
-            spin.snapTo(spin.value.mod(FULL_TURN))
-        }
-    }
-
     val morph by
         animateFloatAsState(if (asGear) 1f else 0f, tween(MORPH_MS), label = "indicatorMorph")
 
@@ -344,29 +305,7 @@ private fun StatusIndicator(
                 icon,
                 contentDescription = null,
                 tint = tint,
-                modifier =
-                    Modifier.size(26.dp).graphicsLayer {
-                        alpha = 1f - morph
-                        val leaving = lerp(1f, 0.6f, morph)
-                        scaleX = leaving
-                        scaleY = leaving
-                        rotationZ = -MORPH_TURN * morph
-                    },
-            )
-        }
-        if (tone == StatusTone.Active && onClick != null) {
-            Icon(
-                Icons.Rounded.Settings,
-                contentDescription = null,
-                tint = tint,
-                modifier =
-                    Modifier.size(26.dp).graphicsLayer {
-                        alpha = morph
-                        val arriving = lerp(0.6f, 1f, morph)
-                        scaleX = arriving
-                        scaleY = arriving
-                        rotationZ = spin.value
-                    },
+                modifier = Modifier.size(26.dp),
             )
         }
     }
@@ -387,14 +326,7 @@ private fun Color.compositeOverSurface(): Color {
 /** One of the two stacked buttons beside the wordmark. */
 private val ICON_BUTTON = 38.dp
 
-private const val HINT_PERIOD_MS = 30_000L
-private const val HINT_TURN_MS = 2_000
-private const val HINT_TURNS = 5
 private const val FULL_TURN = 360f
-private const val MORPH_MS = 420
-private const val MORPH_TURN = 60f
-private const val RESTING_FILL = 0.15f
-private const val HINTING_FILL = 0.24f
 
 /** The height of the row the wordmark shares with those buttons; the badge is centred against it. */
 private val HEADLINE_ROW = ICON_BUTTON * 2

@@ -188,7 +188,7 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
      * taught the whole notion to store one boolean. Muting also has to survive a module being
      * uninstalled and reinstalled, which a daemon-side per-module row would not.
      */
-    private val _moduleUpdateCheck = MutableStateFlow(prefs.getBoolean("module_update_check", true))
+    private val _moduleUpdateCheck = MutableStateFlow(prefs.getBoolean("module_update_check", false))
     val moduleUpdateCheck: StateFlow<Boolean> = _moduleUpdateCheck.asStateFlow()
 
     fun setModuleUpdateCheck(enabled: Boolean) {
@@ -470,7 +470,7 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
     private val _floatingNav = MutableStateFlow(prefs.getBoolean("floating_nav", false))
     val floatingNav: StateFlow<Boolean> = _floatingNav.asStateFlow()
 
-    private val _splashEnabled = MutableStateFlow(prefs.getBoolean("splash_enabled", true))
+    private val _splashEnabled = MutableStateFlow(prefs.getBoolean("splash_enabled", false))
     val splashEnabled: StateFlow<Boolean> = _splashEnabled.asStateFlow()
 
     private val _motionScale = MutableStateFlow(prefs.getFloat("motion_scale", 1f))
