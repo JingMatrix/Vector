@@ -435,11 +435,11 @@
     <string name="modules_update_check_summary">關閉：不會向商店檢查版本，也不會在任何模組上顯示更新徽章。</string>
     <string name="action_update_check_disabled">更新檢查已關閉</string>
     <string name="action_update_check_disabled_summary">在「模組」篩選選單中開啟，即可查看此模組是否已過時。</string>
-    <string name="appearance_motion_system">System</string>
-    <string name="appearance_motion_custom">Custom</string>
-    <string name="animation_window_scale">Window animation scale</string>
-    <string name="animation_transition_scale">Transition animation scale</string>
-    <string name="animation_animator_scale">Animator duration scale</string>
-    <string name="restrict_launch_sources">Only the root manager can open Vector</string>
-    <string name="restrict_launch_sources_summary">Turns off the notification tap, the dialer code, home-screen shortcuts and the installed copy. The action button in your root manager keeps working.</string>
+    <string name="appearance_motion_system">系統</string>
+    <string name="appearance_motion_custom">自訂</string>
+    <string name="animation_window_scale">視窗動畫縮放</string>
+    <string name="animation_transition_scale">轉場動畫縮放</string>
+    <string name="animation_animator_scale">動畫程式持續時間縮放</string>
+    <string name="restrict_launch_sources">僅 root 管理器可開啟 Vector</string>
+    <string name="restrict_launch_sources_summary">停用點擊通知、撥號代碼、主畫面捷徑及已安裝副本。root 管理器中的操作按鈕仍可運作。</string>
 </resources>

@@ -508,10 +508,10 @@
     <string name="action_update_check_disabled">Sprawdzanie aktualizacji jest wyłączone</string>
     <string name="action_update_check_disabled_summary">Włącz je w menu filtrów Modułów, aby sprawdzić, czy ten moduł jest przestarzały.</string>
     <string name="appearance_motion_system">System</string>
-    <string name="appearance_motion_custom">Custom</string>
-    <string name="animation_window_scale">Window animation scale</string>
-    <string name="animation_transition_scale">Transition animation scale</string>
-    <string name="animation_animator_scale">Animator duration scale</string>
-    <string name="restrict_launch_sources">Only the root manager can open Vector</string>
-    <string name="restrict_launch_sources_summary">Turns off the notification tap, the dialer code, home-screen shortcuts and the installed copy. The action button in your root manager keeps working.</string>
+    <string name="appearance_motion_custom">Niestandardowy</string>
+    <string name="animation_window_scale">Skala animacji okien</string>
+    <string name="animation_transition_scale">Skala animacji przejść</string>
+    <string name="animation_animator_scale">Skala czasu animatora</string>
+    <string name="restrict_launch_sources">Tylko menedżer root może otworzyć Vector</string>
+    <string name="restrict_launch_sources_summary">Wyłącza dotknięcie powiadomienia, kod wybierania, skróty ekranu głównego i zainstalowaną kopię. Przycisk akcji w menedżerze root nadal działa.</string>
 </resources>

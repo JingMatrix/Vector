@@ -487,11 +487,11 @@
     <string name="modules_update_check_summary">Вимк.: перевірки версій у магазині немає, значок оновлення не з’являється на жодному модулі.</string>
     <string name="action_update_check_disabled">Перевірки оновлень вимкнено</string>
     <string name="action_update_check_disabled_summary">Увімкніть їх у меню фільтрів на екрані «Модулі», щоб дізнатися, чи цей модуль застарілий.</string>
-    <string name="appearance_motion_system">System</string>
-    <string name="appearance_motion_custom">Custom</string>
-    <string name="animation_window_scale">Window animation scale</string>
-    <string name="animation_transition_scale">Transition animation scale</string>
-    <string name="animation_animator_scale">Animator duration scale</string>
-    <string name="restrict_launch_sources">Only the root manager can open Vector</string>
-    <string name="restrict_launch_sources_summary">Turns off the notification tap, the dialer code, home-screen shortcuts and the installed copy. The action button in your root manager keeps working.</string>
+    <string name="appearance_motion_system">Системні</string>
+    <string name="appearance_motion_custom">Власні</string>
+    <string name="animation_window_scale">Масштаб анімації вікон</string>
+    <string name="animation_transition_scale">Масштаб анімації переходів</string>
+    <string name="animation_animator_scale">Масштаб тривалості аніматора</string>
+    <string name="restrict_launch_sources">Відкривати Vector може лише root-менеджер</string>
+    <string name="restrict_launch_sources_summary">Вимикає натискання на сповіщення, код у наборі номера, ярлики на головному екрані та встановлену копію. Кнопка дії в root-менеджері продовжує працювати.</string>
 </resources>

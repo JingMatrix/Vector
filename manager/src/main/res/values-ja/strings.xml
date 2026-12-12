@@ -424,11 +424,11 @@
     <string name="modules_update_check_summary">オフ: ストアに対するバージョン確認も、モジュール上の更新バッジも行いません。</string>
     <string name="action_update_check_disabled">更新確認はオフです</string>
     <string name="action_update_check_disabled_summary">このモジュールが古いかどうかを確認するには、モジュールのフィルターメニューでオンにしてください。</string>
-    <string name="appearance_motion_system">System</string>
-    <string name="appearance_motion_custom">Custom</string>
-    <string name="animation_window_scale">Window animation scale</string>
-    <string name="animation_transition_scale">Transition animation scale</string>
-    <string name="animation_animator_scale">Animator duration scale</string>
-    <string name="restrict_launch_sources">Only the root manager can open Vector</string>
-    <string name="restrict_launch_sources_summary">Turns off the notification tap, the dialer code, home-screen shortcuts and the installed copy. The action button in your root manager keeps working.</string>
+    <string name="appearance_motion_system">システム</string>
+    <string name="appearance_motion_custom">カスタム</string>
+    <string name="animation_window_scale">ウィンドウ アニメーション スケール</string>
+    <string name="animation_transition_scale">トランジション アニメーション スケール</string>
+    <string name="animation_animator_scale">アニメーター再生時間スケール</string>
+    <string name="restrict_launch_sources">root マネージャーのみが Vector を開けます</string>
+    <string name="restrict_launch_sources_summary">通知のタップ、ダイヤルコード、ホーム画面のショートカット、インストール済みコピーを無効にします。root マネージャーのアクションボタンは引き続き機能します。</string>
 </resources>

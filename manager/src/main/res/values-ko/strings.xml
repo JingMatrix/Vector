@@ -434,11 +434,11 @@
     <string name="modules_update_check_summary">끄기: 스토어에 대한 버전 확인도, 모듈의 업데이트 배지도 없습니다.</string>
     <string name="action_update_check_disabled">업데이트 확인이 꺼져 있습니다</string>
     <string name="action_update_check_disabled_summary">이 모듈이 오래되었는지 확인하려면 모듈 필터 메뉴에서 켜세요.</string>
-    <string name="appearance_motion_system">System</string>
-    <string name="appearance_motion_custom">Custom</string>
-    <string name="animation_window_scale">Window animation scale</string>
-    <string name="animation_transition_scale">Transition animation scale</string>
-    <string name="animation_animator_scale">Animator duration scale</string>
-    <string name="restrict_launch_sources">Only the root manager can open Vector</string>
-    <string name="restrict_launch_sources_summary">Turns off the notification tap, the dialer code, home-screen shortcuts and the installed copy. The action button in your root manager keeps working.</string>
+    <string name="appearance_motion_system">시스템</string>
+    <string name="appearance_motion_custom">사용자 지정</string>
+    <string name="animation_window_scale">창 애니메이션 배율</string>
+    <string name="animation_transition_scale">전환 애니메이션 배율</string>
+    <string name="animation_animator_scale">애니메이터 재생 시간 배율</string>
+    <string name="restrict_launch_sources">루트 관리자만 Vector를 열 수 있습니다</string>
+    <string name="restrict_launch_sources_summary">알림 탭, 다이얼 코드, 홈 화면 바로가기, 설치된 복사본을 비활성화합니다. 루트 관리자의 작업 버튼은 계속 작동합니다.</string>
 </resources>

@@ -445,11 +445,11 @@
     <string name="modules_update_check_summary">Désactivé : aucune vérification de version auprès du store, et aucun badge de mise à jour sur un module.</string>
     <string name="action_update_check_disabled">Les vérifications sont désactivées</string>
     <string name="action_update_check_disabled_summary">Activez-les dans le menu de filtres de Modules pour voir si ce module est obsolète.</string>
-    <string name="appearance_motion_system">System</string>
-    <string name="appearance_motion_custom">Custom</string>
-    <string name="animation_window_scale">Window animation scale</string>
-    <string name="animation_transition_scale">Transition animation scale</string>
-    <string name="animation_animator_scale">Animator duration scale</string>
-    <string name="restrict_launch_sources">Only the root manager can open Vector</string>
-    <string name="restrict_launch_sources_summary">Turns off the notification tap, the dialer code, home-screen shortcuts and the installed copy. The action button in your root manager keeps working.</string>
+    <string name="appearance_motion_system">Système</string>
+    <string name="appearance_motion_custom">Personnalisé</string>
+    <string name="animation_window_scale">Échelle d’animation des fenêtres</string>
+    <string name="animation_transition_scale">Échelle d’animation des transitions</string>
+    <string name="animation_animator_scale">Échelle de durée de l’animateur</string>
+    <string name="restrict_launch_sources">Seul le gestionnaire root peut ouvrir Vector</string>
+    <string name="restrict_launch_sources_summary">Désactive l’appui sur la notification, le code de composition, les raccourcis de l’écran d’accueil et la copie installée. Le bouton d’action du gestionnaire root continue de fonctionner.</string>
 </resources>

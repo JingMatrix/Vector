@@ -489,11 +489,11 @@
     <string name="modules_update_check_summary">عند الإيقاف: لا تحقق من الإصدارات في المتجر، ولا شارة تحديث على أي وحدة.</string>
     <string name="action_update_check_disabled">فحوصات التحديث متوقفة</string>
     <string name="action_update_check_disabled_summary">شغّلها من قائمة تصفية الوحدات لمعرفة ما إذا كانت هذه الوحدة قديمة.</string>
-    <string name="appearance_motion_system">System</string>
-    <string name="appearance_motion_custom">Custom</string>
-    <string name="animation_window_scale">Window animation scale</string>
-    <string name="animation_transition_scale">Transition animation scale</string>
-    <string name="animation_animator_scale">Animator duration scale</string>
-    <string name="restrict_launch_sources">Only the root manager can open Vector</string>
-    <string name="restrict_launch_sources_summary">Turns off the notification tap, the dialer code, home-screen shortcuts and the installed copy. The action button in your root manager keeps working.</string>
+    <string name="appearance_motion_system">النظام</string>
+    <string name="appearance_motion_custom">مخصص</string>
+    <string name="animation_window_scale">مقياس حركة النافذة</string>
+    <string name="animation_transition_scale">مقياس حركة الانتقال</string>
+    <string name="animation_animator_scale">مقياس مدة المُحرّك</string>
+    <string name="restrict_launch_sources">مدير الروت فقط يمكنه فتح Vector</string>
+    <string name="restrict_launch_sources_summary">يلغي النقر على الإشعار، ورمز الاتصال، واختصارات الشاشة الرئيسية، والنسخة المثبتة. يظل زر الإجراء في مدير الروت يعمل.</string>
 </resources>
