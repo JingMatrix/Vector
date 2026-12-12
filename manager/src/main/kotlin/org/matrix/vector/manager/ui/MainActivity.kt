@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import org.matrix.vector.manager.data.repository.LaunchShortcut
+import org.matrix.vector.manager.BuildConfig
 import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.manager.ui.navigation.DeepLink
 import org.matrix.vector.manager.ui.screens.splash.SplashGate
@@ -37,22 +38,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        // Only the root manager's action button may open the manager when the reader has said so.
-        // Its launch carries LAUNCH_MANAGER (see action.sh and ManagerService); everything else —
-        // am start, an activity launcher, an installed copy, a pinned shortcut that has not been
-        // updated — does not. Reading the flag from the daemon cannot be a suspend call here, so
-        // the check is on the settings mirror, which the daemon keeps in step.
-        val launchCategory = "${'$'}{BuildConfig.MANAGER_PACKAGE_NAME}.LAUNCH_MANAGER"
-        val categories = intent?.categories?.toSet().orEmpty()
-        android.util.Log.i("VectorMain", "Launch categories: ${'$'}categories")
-        if (ServiceLocator.settings.restrictLaunchSources.value && launchCategory !in categories) {
-            android.util.Log.i(
-                "VectorMain",
-                "Launch refused: restrict_launch_sources is on and no LAUNCH_MANAGER category"
-            )
-            finish()
-            return
-        }
 
         // Idempotent, and safe whether or not the daemon already called Constants.setBinder.
         // Configures Coil, among the rest: it used to be done here, which left the debug demo host
@@ -69,6 +54,23 @@ class MainActivity : ComponentActivity() {
         // as
         // it lives. A no-op unless one is pinned, and unless this manager is the parasitic one.
         LaunchShortcut.update(this)
+
+        // Only the root manager's action button may open the manager when the reader has said so.
+        // Its launch carries LAUNCH_MANAGER (see action.sh and ManagerService); everything else —
+        // am start, an activity launcher, an installed copy, a pinned shortcut that has not been
+        // updated — does not. Read after attach(), because ServiceLocator.settings needs the
+        // application context that call installs.
+        val launchCategory = BuildConfig.MANAGER_PACKAGE_NAME + ".LAUNCH_MANAGER"
+        val categories = intent?.categories?.toSet().orEmpty()
+        android.util.Log.i("VectorMain", "Launch categories: " + categories)
+        if (ServiceLocator.settings.restrictLaunchSources.value && launchCategory !in categories) {
+            android.util.Log.i(
+                "VectorMain",
+                "Launch refused: restrict_launch_sources is on and no LAUNCH_MANAGER category"
+            )
+            finish()
+            return
+        }
 
         // Keep the platform splash up only until the first frame is ready to draw; the Compose
         // splash then plays and decides for itself when the daemon has been given long enough.
