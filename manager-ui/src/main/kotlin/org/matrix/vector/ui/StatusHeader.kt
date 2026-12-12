@@ -45,8 +45,7 @@ import org.matrix.vector.ui.ambience.AmbientSurface
  *
  * A host maps its own state onto these: Vector's framework Active/Degraded/Inactive/Checking,
  * LSPatch's Shizuku granted/ungranted. Each drives the container colour and the status word's
- * colour; the badge beside it is gone, because the word itself says the same thing and the row of
- * icons on the right is what a reader reaches for.
+ * colour.
  */
 enum class StatusTone {
     Active,
@@ -130,34 +129,35 @@ fun StatusHeader(
             Spacer(Modifier.height(66.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
+                Column(
                     modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val brandModifier =
-                        if (onBrandTap == null) Modifier
-                        else
-                            Modifier.clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = onBrandTap,
-                            )
-                    Text(
-                        text = brand,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Normal,
-                        color = onContainer.copy(alpha = 0.62f),
-                        modifier = brandModifier,
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = statusWord,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = onContainer,
-                    )
-                    if (detail != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val brandModifier =
+                            if (onBrandTap == null) Modifier
+                            else
+                                Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = onBrandTap,
+                                )
+                        Text(
+                            text = brand,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Normal,
+                            color = onContainer.copy(alpha = 0.62f),
+                            modifier = brandModifier,
+                        )
                         Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = statusWord,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = onContainer,
+                        )
+                    }
+                    if (detail != null) {
+                        Spacer(Modifier.height(2.dp))
                         detail(onContainer)
                     }
                 }

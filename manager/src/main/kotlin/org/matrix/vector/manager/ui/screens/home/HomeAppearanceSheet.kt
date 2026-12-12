@@ -4,16 +4,20 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -43,20 +48,17 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,8 +70,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import org.matrix.vector.manager.R
 import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.manager.ui.theme.LocalizedOverlay
@@ -85,8 +89,11 @@ import org.matrix.vector.ui.theme.SeedScheme
 import org.matrix.vector.ui.theme.ThemeMode
 import org.matrix.vector.ui.R as UiR
 
-/** What the slider in [AnimateScaleDialog] is editing. Declared before the sheet uses it. */
+/** What the slider in [AnimateScaleDialog] is editing. */
 private enum class AnimateWhich { Window, Transition, Animator }
+
+/** How long the enter/exit animation takes, matching Material's own sheets. */
+private const val SHEET_ANIMATION_MS = 280
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,178 +122,220 @@ fun HomeAppearanceSheet(onDismiss: () -> Unit) {
     val animatorScale by settings.animatorDurationScale.collectAsStateWithLifecycle()
 
     var animateWhich by remember { mutableStateOf<AnimateWhich?>(null) }
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-    val scope = rememberCoroutineScope()
-    fun hideThenDismiss() {
-        scope.launch {
-            sheetState.hide()
+    var closing by remember { mutableStateOf(false) }
+
+    // The dialog hosts the sheet, and the sheet leaves by sliding down rather than by the
+    // predictive-back scale-down ModalBottomSheet applies. Closing is a two-step: flip the flag
+    // to false, let the exit animation play, then dismiss the host.
+    LaunchedEffect(closing) {
+        if (closing) {
+            delay(SHEET_ANIMATION_MS.toLong())
             onDismiss()
         }
     }
 
-    ModalBottomSheet(onDismissRequest = ::hideThenDismiss, sheetState = sheetState) {
-        // Material3's ModalBottomSheet intercepts the system back gesture itself and plays its
-        // own "predictive back" — a scale-down of the sheet. That is not the same motion as the
-        // one the sheet closes with by its own animation, and it is what the reader sees as the
-        // window shrinking. Registering a BackHandler here runs before Material's (last
-        // registered wins), so the back gesture is answered by the same hide-then-dismiss the
-        // scrim and the drag use, and the sheet fades out instead of shrinking.
-        BackHandler(enabled = true) { hideThenDismiss() }
+    Dialog(
+        onDismissRequest = { closing = true },
+        properties =
+            DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = true),
+    ) {
         LocalizedOverlay {
-            Column(
-                modifier =
-                    Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)
-            ) {
-                SheetHeading(stringResource(R.string.appearance_theme), Icons.Rounded.Palette)
-                BrightnessSelector(
-                    selected = ThemeMode.from(themeMode),
-                    onSelect = { settings.setThemeMode(it.key) },
+            BackHandler(enabled = true) { closing = true }
+            Box(modifier = Modifier.fillMaxSize()) {
+                // Scrim: tap to close, never interactive when the sheet is already leaving.
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.5f))
+                            .clickable(enabled = !closing) { closing = true }
                 )
-
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-
-                SheetHeading(stringResource(R.string.appearance_color), Icons.Rounded.Colorize)
-                ColorSection(
-                    dynamicColor = dynamicColor,
-                    seed = seed,
-                    dark = resolvedDark,
-                    onDynamic = settings::setDynamicColor,
-                    onSeed = settings::setSeedColor,
-                )
-                ToggleRow(
-                    title = stringResource(R.string.appearance_amoled),
-                    icon = Icons.Rounded.DarkMode,
-                    subtitle = stringResource(R.string.appearance_amoled_summary),
-                    checked = amoled,
-                    onCheckedChange = settings::setAmoledBlack,
-                )
-
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-
-                SheetHeading(stringResource(R.string.appearance_motion), Icons.Rounded.Animation)
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                AnimatedVisibility(
+                    visible = !closing,
+                    enter = slideInVertically { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut(),
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
-                    listOf(true, false).forEachIndexed { index, system ->
-                        SegmentedButton(
-                            selected = motionSystem == system,
-                            onClick = { settings.setMotionSystem(system) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                    Column(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .verticalScroll(rememberScrollState())
+                                .padding(bottom = 24.dp)
+                    ) {
+                        // Drag handle, purely visual — the sheet itself is dismissed by the scrim
+                        // or by back, since without a ModalBottomSheet there is no drag.
+                        Box(
+                            modifier =
+                                Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                stringResource(
-                                    if (system) R.string.appearance_motion_system
-                                    else R.string.appearance_motion_custom
-                                )
+                            Box(
+                                modifier =
+                                    Modifier.width(36.dp)
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(
+                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                                alpha = 0.4f
+                                            )
+                                        )
                             )
                         }
-                    }
-                }
-                if (!motionSystem) {
-                    SheetAction(
-                        title = stringResource(R.string.animation_window_scale),
-                        icon = Icons.Rounded.Animation,
-                        subtitle = "%.2fx".format(windowScale),
-                        onClick = { animateWhich = AnimateWhich.Window },
-                    )
-                    SheetAction(
-                        title = stringResource(R.string.animation_transition_scale),
-                        icon = Icons.Rounded.Animation,
-                        subtitle = "%.2fx".format(transitionScale),
-                        onClick = { animateWhich = AnimateWhich.Transition },
-                    )
-                    SheetAction(
-                        title = stringResource(R.string.animation_animator_scale),
-                        icon = Icons.Rounded.Animation,
-                        subtitle = "%.2fx".format(animatorScale),
-                        onClick = { animateWhich = AnimateWhich.Animator },
-                    )
-                }
 
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-
-                SheetHeading(stringResource(R.string.settings_ambience), Icons.Rounded.Waves)
-                ChoiceRow {
-                    AmbienceKind.entries.forEach { kind ->
-                        FilterChip(
-                            selected = AmbienceKind.from(ambience) == kind,
-                            onClick = { settings.setHeaderAmbience(kind.key) },
-                            label = { Text(stringResource(kind.labelRes())) },
+                        SheetHeading(stringResource(R.string.appearance_theme), Icons.Rounded.Palette)
+                        BrightnessSelector(
+                            selected = ThemeMode.from(themeMode),
+                            onSelect = { settings.setThemeMode(it.key) },
                         )
-                    }
-                }
 
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
-                SheetHeading(stringResource(R.string.settings_activity), Icons.Rounded.History)
-                ChoiceRow {
-                    listOf(1, 3, 6, 12, 0).forEach { months ->
-                        FilterChip(
-                            selected = windowMonths == months,
-                            onClick = { settings.setActivityWindowMonths(months) },
-                            label = {
-                                Text(
-                                    if (months == 0) {
-                                        stringResource(R.string.settings_window_all)
-                                    } else {
-                                        pluralStringResource(
-                                            R.plurals.settings_window_months,
-                                            months,
-                                            months,
+                        SheetHeading(stringResource(R.string.appearance_color), Icons.Rounded.Colorize)
+                        ColorSection(
+                            dynamicColor = dynamicColor,
+                            seed = seed,
+                            dark = resolvedDark,
+                            onDynamic = settings::setDynamicColor,
+                            onSeed = settings::setSeedColor,
+                        )
+                        ToggleRow(
+                            title = stringResource(R.string.appearance_amoled),
+                            icon = Icons.Rounded.DarkMode,
+                            subtitle = stringResource(R.string.appearance_amoled_summary),
+                            checked = amoled,
+                            onCheckedChange = settings::setAmoledBlack,
+                        )
+
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+                        SheetHeading(stringResource(R.string.appearance_motion), Icons.Rounded.Animation)
+                        SingleChoiceSegmentedButtonRow(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        ) {
+                            listOf(true, false).forEachIndexed { index, system ->
+                                SegmentedButton(
+                                    selected = motionSystem == system,
+                                    onClick = { settings.setMotionSystem(system) },
+                                    shape =
+                                        SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (system) R.string.appearance_motion_system
+                                            else R.string.appearance_motion_custom
                                         )
-                                    }
+                                    )
+                                }
+                            }
+                        }
+                        if (!motionSystem) {
+                            SheetAction(
+                                title = stringResource(R.string.animation_window_scale),
+                                icon = Icons.Rounded.Animation,
+                                subtitle = "%.2fx".format(windowScale),
+                                onClick = { animateWhich = AnimateWhich.Window },
+                            )
+                            SheetAction(
+                                title = stringResource(R.string.animation_transition_scale),
+                                icon = Icons.Rounded.Animation,
+                                subtitle = "%.2fx".format(transitionScale),
+                                onClick = { animateWhich = AnimateWhich.Transition },
+                            )
+                            SheetAction(
+                                title = stringResource(R.string.animation_animator_scale),
+                                icon = Icons.Rounded.Animation,
+                                subtitle = "%.2fx".format(animatorScale),
+                                onClick = { animateWhich = AnimateWhich.Animator },
+                            )
+                        }
+
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+                        SheetHeading(stringResource(R.string.settings_ambience), Icons.Rounded.Waves)
+                        ChoiceRow {
+                            AmbienceKind.entries.forEach { kind ->
+                                FilterChip(
+                                    selected = AmbienceKind.from(ambience) == kind,
+                                    onClick = { settings.setHeaderAmbience(kind.key) },
+                                    label = { Text(stringResource(kind.labelRes())) },
                                 )
+                            }
+                        }
+
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+                        SheetHeading(stringResource(R.string.settings_activity), Icons.Rounded.History)
+                        ChoiceRow {
+                            listOf(1, 3, 6, 12, 0).forEach { months ->
+                                FilterChip(
+                                    selected = windowMonths == months,
+                                    onClick = { settings.setActivityWindowMonths(months) },
+                                    label = {
+                                        Text(
+                                            if (months == 0) {
+                                                stringResource(R.string.settings_window_all)
+                                            } else {
+                                                pluralStringResource(
+                                                    R.plurals.settings_window_months,
+                                                    months,
+                                                    months,
+                                                )
+                                            }
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                        ChoiceRow {
+                            ContributorOrder.entries.forEach { option ->
+                                FilterChip(
+                                    selected = ContributorOrder.from(contributorOrder) == option,
+                                    onClick = { settings.setContributorOrder(option.key) },
+                                    label = { Text(stringResource(option.labelRes)) },
+                                )
+                            }
+                        }
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+                        SheetHeading(stringResource(R.string.settings_navigation), Icons.Rounded.Dashboard)
+                        ToggleRow(
+                            title = stringResource(R.string.settings_floating_nav),
+                            icon = Icons.Rounded.BubbleChart,
+                            subtitle = stringResource(R.string.settings_floating_nav_summary),
+                            checked = floating,
+                            onCheckedChange = settings::setFloatingNav,
+                        )
+                        SheetAction(
+                            title = stringResource(UiR.string.settings_rearrange_panels),
+                            icon = Icons.Rounded.Reorder,
+                            onClick = {
+                                navigator.editingPanels = true
+                                closing = true
                             },
+                            subtitle = stringResource(UiR.string.settings_rearrange_panels_summary),
+                        )
+
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+                        DohSettingSection(settings, ServiceLocator.dns.status, ServiceLocator.dns::retry)
+
+                        ToggleRow(
+                            title = stringResource(R.string.settings_open_externally),
+                            icon = Icons.Rounded.OpenInBrowser,
+                            subtitle = stringResource(R.string.settings_open_externally_summary),
+                            checked = openExternally,
+                            onCheckedChange = settings::setOpenLinksExternally,
+                        )
+                        ToggleRow(
+                            title = stringResource(R.string.settings_splash),
+                            icon = Icons.Rounded.Animation,
+                            subtitle = stringResource(R.string.settings_splash_summary),
+                            checked = splash,
+                            onCheckedChange = settings::setSplashEnabled,
                         )
                     }
                 }
-                ChoiceRow {
-                    ContributorOrder.entries.forEach { option ->
-                        FilterChip(
-                            selected = ContributorOrder.from(contributorOrder) == option,
-                            onClick = { settings.setContributorOrder(option.key) },
-                            label = { Text(stringResource(option.labelRes)) },
-                        )
-                    }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-
-                SheetHeading(stringResource(R.string.settings_navigation), Icons.Rounded.Dashboard)
-                ToggleRow(
-                    title = stringResource(R.string.settings_floating_nav),
-                    icon = Icons.Rounded.BubbleChart,
-                    subtitle = stringResource(R.string.settings_floating_nav_summary),
-                    checked = floating,
-                    onCheckedChange = settings::setFloatingNav,
-                )
-                SheetAction(
-                    title = stringResource(UiR.string.settings_rearrange_panels),
-                    icon = Icons.Rounded.Reorder,
-                    onClick = {
-                        navigator.editingPanels = true
-                        hideThenDismiss()
-                    },
-                    subtitle = stringResource(UiR.string.settings_rearrange_panels_summary),
-                )
-
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-
-                DohSettingSection(settings, ServiceLocator.dns.status, ServiceLocator.dns::retry)
-
-                ToggleRow(
-                    title = stringResource(R.string.settings_open_externally),
-                    icon = Icons.Rounded.OpenInBrowser,
-                    subtitle = stringResource(R.string.settings_open_externally_summary),
-                    checked = openExternally,
-                    onCheckedChange = settings::setOpenLinksExternally,
-                )
-                ToggleRow(
-                    title = stringResource(R.string.settings_splash),
-                    icon = Icons.Rounded.Animation,
-                    subtitle = stringResource(R.string.settings_splash_summary),
-                    checked = splash,
-                    onCheckedChange = settings::setSplashEnabled,
-                )
             }
         }
     }
