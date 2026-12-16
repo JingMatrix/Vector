@@ -7,6 +7,7 @@
 #include <list>
 #include <memory>
 #include <mutex>
+#include <utility>
 
 #include "common/logging.h"
 #include "elf/elf_image.h"
@@ -88,6 +89,27 @@ std::mutex g_module_registry_mutex;
 std::list<NativeOnModuleLoaded> g_module_loaded_callbacks;
 // List of native library filenames that are registered as modules.
 std::list<std::string> g_module_native_libs;
+
+struct LoadFrame {
+    static thread_local const LoadFrame *current;
+    const LoadFrame *previous;
+    void *handle;
+    NativeOnModuleLoaded callback;
+
+    explicit LoadFrame(void *handle, NativeOnModuleLoaded callback = nullptr)
+        : previous(std::exchange(current, this)), handle(handle), callback(callback) {}
+
+    ~LoadFrame() { current = previous; }
+
+    static bool Contains(void *handle, NativeOnModuleLoaded callback = nullptr) {
+        for (auto frame = current; frame; frame = frame->previous) {
+            if (frame->handle == handle && frame->callback == callback) return true;
+        }
+        return false;
+    }
+};
+
+thread_local const LoadFrame *LoadFrame::current = nullptr;
 
 // A smart pointer to a memory page that will hold the NativeAPIEntries struct.
 std::unique_ptr<void, std::function<void(void *)>> g_api_page(
@@ -173,28 +195,37 @@ inline static auto do_dlopen_hook =
 
     if (handle == nullptr) return nullptr;
 
-    std::lock_guard<std::mutex> lock(g_module_registry_mutex);
+    const bool reentered = LoadFrame::Contains(handle);
+    LoadFrame load_frame(handle);
 
-    for (std::string_view module_lib : g_module_native_libs) {
-        if (HasEnding(lib_name, module_lib)) {
-            LOGI("Detected registered native module being loaded: '{}'", lib_name.c_str());
-            void *init_sym = dlsym(handle, "native_init");
-            if (init_sym == nullptr) {
-                LOGW("Library '{}' matches a module name but does not export 'native_init'.",
-                     lib_name.c_str());
-                break;
-            }
-            auto native_init = reinterpret_cast<NativeInit>(init_sym);
-            if (auto callback = native_init(g_native_api_entries)) {
-                g_module_loaded_callbacks.push_back(callback);
-                LOGI("Initialized native module '{}' and registered its callback.",
-                     lib_name.c_str());
-            }
-            break;
+    std::unique_lock lock(g_module_registry_mutex);
+    NativeOnModuleLoaded new_callback = nullptr;
+    if (!reentered &&
+        std::any_of(g_module_native_libs.begin(), g_module_native_libs.end(),
+                    [&](std::string_view module_lib) { return HasEnding(lib_name, module_lib); })) {
+        lock.unlock();
+        LOGI("Detected registered native module being loaded: '{}'", lib_name.c_str());
+        if (void *init_sym = dlsym(handle, "native_init")) {
+            new_callback = reinterpret_cast<NativeInit>(init_sym)(g_native_api_entries);
+        } else {
+            LOGW("Library '{}' matches a module name but does not export 'native_init'.",
+                 lib_name.c_str());
+        }
+        lock.lock();
+        if (new_callback) {
+            g_module_loaded_callbacks.push_back(new_callback);
         }
     }
+    const auto callbacks = g_module_loaded_callbacks;
+    lock.unlock();
 
-    for (const auto &callback : g_module_loaded_callbacks) {
+    if (new_callback) {
+        LOGI("Initialized native module '{}' and registered its callback.", lib_name.c_str());
+    }
+
+    for (const auto &callback : callbacks) {
+        if (LoadFrame::Contains(handle, callback)) continue;
+        LoadFrame frame(handle, callback);
         callback(name, handle);
     }
 
