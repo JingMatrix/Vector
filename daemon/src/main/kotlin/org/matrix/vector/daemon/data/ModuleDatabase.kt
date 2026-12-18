@@ -475,6 +475,12 @@ object ModuleDatabase {
         ConfigCache.staticScopeOf(modulePkg)?.let { claimed ->
           if (appPackage !in claimed) continue
         }
+        // A module with include-new-apps on takes a newly installed app only when it named that
+        // app in its scope.list. Without this, the flag added every package that arrived to the
+        // scope of every such module, which is not what a module asking for three apps meant.
+        // A module that ships no scope.list names nothing and so takes nothing here; its scope
+        // stays what the user chose.
+        if (appPackage !in ConfigCache.declaredScopeOf(modulePkg)) continue
         val mid = moduleIdOf(db, modulePkg) ?: continue
         val values =
             ContentValues().apply {

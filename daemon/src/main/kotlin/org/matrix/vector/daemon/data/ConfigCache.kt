@@ -42,6 +42,15 @@ object ConfigCache {
   /** The packages [modulePackage] claims, or null when it does not fix its scope. */
   fun staticScopeOf(modulePackage: String): Set<String>? = staticScopes[modulePackage]
 
+  // Module package -> the packages it declared in its scope.list, whether or not staticScope is
+  // set. Distinct from staticScopes: that one is about what the user may widen, this one is about
+  // what the module itself asked to hook. A module with include-new-apps on wants a newly installed
+  // app in its scope only when it named that app, not every package that happens to arrive.
+  @Volatile private var declaredScopes: Map<String, Set<String>> = emptyMap()
+
+  /** The packages [modulePackage] declared in scope.list, empty when it named none. */
+  fun declaredScopeOf(modulePackage: String): Set<String> = declaredScopes[modulePackage].orEmpty()
+
   private val cacheUpdateChannel = Channel<Unit>(Channel.CONFLATED)
 
   // Held for the whole of a rebuild, so that only one runs at a time. The channel serialises the
@@ -152,6 +161,7 @@ object ConfigCache {
 
       val newModules = mutableMapOf<String, LoadedModule>()
       val newStaticScopes = mutableMapOf<String, Set<String>>()
+      val newDeclaredScopes = mutableMapOf<String, Set<String>>()
 
       // Which users actually hold each module, which is what bounds where it may be injected.
       //
@@ -258,6 +268,7 @@ object ConfigCache {
           // This path skips re-reading the APK, so what the module claims has to be carried
           // over; the new map replaces the old one wholesale and would otherwise lose it.
           staticScopes[pkgName]?.let { newStaticScopes[pkgName] = it }
+          declaredScopes[pkgName]?.let { newDeclaredScopes[pkgName] = it }
           newModules[pkgName] = oldModule
           return@forEach
         }
@@ -275,6 +286,9 @@ object ConfigCache {
         obsoletePaths[pkgName] = realApkPath
 
         FileSystem.readStaticScope(apkPath)?.let { newStaticScopes[pkgName] = it }
+        FileSystem.readDeclaredScope(apkPath).let { declared ->
+          if (declared.isNotEmpty()) newDeclaredScopes[pkgName] = declared
+        }
 
         when (val loaded = FileSystem.loadModule(apkPath, state.isDexObfuscateEnabled)) {
           is ModuleLoad.Loaded -> {
@@ -433,6 +447,7 @@ object ConfigCache {
         // belong to become visible together. Between the two assignments a reader could see the new
         // static scopes against the old module set.
         staticScopes = newStaticScopes
+        declaredScopes = newDeclaredScopes
       }
 
       Log.d(TAG, "Cache Update Complete. Map Swap successful.")

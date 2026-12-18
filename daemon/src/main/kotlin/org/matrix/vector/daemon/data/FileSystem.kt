@@ -299,6 +299,31 @@ object FileSystem {
           .onFailure { Log.w(TAG, "Cannot read the scope list of $apkPath", it) }
           .getOrNull()
 
+  /**
+   * The packages a module declares in its scope.list, whether or not it fixes its scope.
+   *
+   * Distinct from [readStaticScope], which answers only for a module whose module.prop sets
+   * staticScope: that flag is about whether the user may widen the scope, while this is about what
+   * the module itself asked to hook. A module with include-new-apps on and a scope.list naming
+   * three apps wants a newly installed fourth app in its scope only if it named it, not every
+   * package that happens to arrive.
+   *
+   * Empty when the module ships no scope.list, which is the common case for a module that leaves
+   * its scope entirely to the user.
+   */
+  fun readDeclaredScope(apkPath: String): Set<String> =
+      runCatching {
+            ZipFile(File(apkPath)).use { zip ->
+              zip.getEntry("META-INF/xposed/scope.list")?.let { entry ->
+                zip.getInputStream(entry).bufferedReader().useLines { lines ->
+                  lines.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+                }
+              } ?: emptySet()
+            }
+          }
+          .onFailure { Log.w(TAG, "Cannot read the declared scope of $apkPath", it) }
+          .getOrDefault(emptySet())
+
   /** Parses the module APK, extracts init lists, and loads DEXes into SharedMemory. */
   fun loadModule(apkPath: String, obfuscate: Boolean): ModuleLoad {
     val file = File(apkPath)
