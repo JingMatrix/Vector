@@ -285,9 +285,12 @@ object ConfigCache {
         apkPath = realApkPath
         obsoletePaths[pkgName] = realApkPath
 
-        FileSystem.readStaticScope(apkPath)?.let { newStaticScopes[pkgName] = it }
-        FileSystem.readDeclaredScope(apkPath).let { declared ->
-          if (declared.isNotEmpty()) newDeclaredScopes[pkgName] = declared
+        // One zip open for both answers: a fixed scope is what the user may not widen, the
+        // declared one is what the module asked for — which is what an auto-including module
+        // matches a newly installed app against.
+        FileSystem.readModuleScopes(apkPath).let { scopes ->
+          scopes.static?.let { newStaticScopes[pkgName] = it }
+          if (scopes.declared.isNotEmpty()) newDeclaredScopes[pkgName] = scopes.declared
         }
 
         when (val loaded = FileSystem.loadModule(apkPath, state.isDexObfuscateEnabled)) {

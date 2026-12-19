@@ -257,15 +257,17 @@ object FileSystem {
   }
 
   /**
-   * The packages a module claims, when its module.prop fixes the scope. Null when it does not, so
-   * a caller can tell "claims nothing" from "claims no restriction".
+   * What a module says about its scope, read from one pass over its APK.
    *
-   * staticScope is documented as "the module scope is fixed and users should not apply the module
-   * on apps outside the scope list". Enforcing that in the manager alone leaves the socket CLI, a
-   * backup restore and the module's own requestScope walking straight past it, so the daemon has
-   * to know about it too.
+   * Two answers and one zip open: [static] is the fixed scope a module.prop declares, and
+   * [declared] is the scope.list the module named whether or not the scope is fixed. The daemon
+   * needs both — the first to refuse targets beyond what a fixed scope allows, the second to know
+   * which apps an auto-including module actually asked for — and opening the APK twice per module
+   * per rebuild is real work on a device with a dozen modules, so it is done once here.
    */
-  fun readStaticScope(apkPath: String): Set<String>? =
+  data class ModuleScopes(val static: Set<String>?, val declared: Set<String>)
+
+  fun readModuleScopes(apkPath: String): ModuleScopes =
       runCatching {
             ZipFile(File(apkPath)).use { zip ->
               val props =
@@ -274,13 +276,14 @@ object FileSystem {
                       runCatching { zip.getInputStream(entry).use { load(it) } }
                     }
                   }
-              if (!props.getProperty("staticScope").toBoolean()) return@use null
-              val claimed =
+              val declared =
                   zip.getEntry("META-INF/xposed/scope.list")?.let { entry ->
                     zip.getInputStream(entry).bufferedReader().useLines { lines ->
                       lines.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
                     }
                   } ?: emptySet()
+
+              val fixesScope = props.getProperty("staticScope").toBoolean()
               // A module that fixes its scope and then names nothing has fixed it at "no apps at
               // all": every write through here is refused, and pruneScopeToClaimed deletes the rows
               // the user had already chosen on the next cache rebuild. That is a packaging mistake
@@ -289,15 +292,23 @@ object FileSystem {
               // never hook anything, silently. So the declaration is ignored and the scope stays
               // the user's; the manager's ModuleDetection ignores it too, so the picker it draws
               // and the writes accepted here agree about what the module may hook.
-              if (claimed.isEmpty()) {
-                Log.w(TAG, "$apkPath fixes its scope but names nothing; ignoring staticScope")
-                return@use null
-              }
-              claimed
+              val fixed =
+                  when {
+                    !fixesScope -> null
+                    declared.isEmpty() -> {
+                      Log.w(TAG, "$apkPath fixes its scope but names nothing; ignoring staticScope")
+                      null
+                    }
+                    else -> declared
+                  }
+              ModuleScopes(static = fixed, declared = declared)
             }
           }
           .onFailure { Log.w(TAG, "Cannot read the scope list of $apkPath", it) }
-          .getOrNull()
+          .getOrDefault(ModuleScopes(static = null, declared = emptySet()))
+
+  /** The packages a module claims, when its module.prop fixes the scope. */
+  fun readStaticScope(apkPath: String): Set<String>? = readModuleScopes(apkPath).static
 
   /**
    * The packages a module declares in its scope.list, whether or not it fixes its scope.
@@ -311,18 +322,7 @@ object FileSystem {
    * Empty when the module ships no scope.list, which is the common case for a module that leaves
    * its scope entirely to the user.
    */
-  fun readDeclaredScope(apkPath: String): Set<String> =
-      runCatching {
-            ZipFile(File(apkPath)).use { zip ->
-              zip.getEntry("META-INF/xposed/scope.list")?.let { entry ->
-                zip.getInputStream(entry).bufferedReader().useLines { lines ->
-                  lines.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-                }
-              } ?: emptySet()
-            }
-          }
-          .onFailure { Log.w(TAG, "Cannot read the declared scope of $apkPath", it) }
-          .getOrDefault(emptySet())
+  fun readDeclaredScope(apkPath: String): Set<String> = readModuleScopes(apkPath).declared
 
   /** Parses the module APK, extracts init lists, and loads DEXes into SharedMemory. */
   fun loadModule(apkPath: String, obfuscate: Boolean): ModuleLoad {
