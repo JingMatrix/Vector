@@ -526,7 +526,17 @@ class ScopeViewModel(
                             }
                             .getOrNull()
                     }
-                        ?: apps.firstOrNull { it.packageName == modulePackageName }?.applicationInfo
+                        ?: withContext(Dispatchers.IO) {
+                            // The per-user enumeration above covers only the current user, and the
+                            // module being edited is not in it when this screen belongs to another
+                            // profile. The module scan is the same daemon query with MATCH_ANY_USER,
+                            // so it is where a copy held by another user can be found.
+                            appRepository
+                                .moduleScanPackages()
+                                .getOrNull()
+                                ?.firstOrNull { it.packageName == modulePackageName }
+                                ?.applicationInfo
+                        }
                 // One inspection, two answers: what the module asks to hook, and which generation
                 // of module it is. Both come out of the same pass over the APK, and opening it is
                 // the expensive part.
