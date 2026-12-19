@@ -97,6 +97,9 @@ fun SystemStatusScreen(
     val context = LocalContext.current
     val statusNotification by viewModel.statusNotification.collectAsStateWithLifecycle()
     val hiddenIcon by viewModel.hiddenIcon.collectAsStateWithLifecycle()
+    val moduleUpdatedNotification by
+        viewModel.moduleUpdatedNotification.collectAsStateWithLifecycle()
+    val restrictLaunchSources by viewModel.restrictLaunchSources.collectAsStateWithLifecycle()
     val presence by viewModel.presence.collectAsStateWithLifecycle()
     val managerInstall by viewModel.managerInstall.collectAsStateWithLifecycle()
 
@@ -212,6 +215,24 @@ fun SystemStatusScreen(
             }
             item {
                 FrameworkToggle(
+                    title = stringResource(R.string.restrict_launch_sources),
+                    subtitle = stringResource(R.string.restrict_launch_sources_summary),
+                    checked = restrictLaunchSources,
+                    enabled = daemonAlive,
+                    onCheckedChange = viewModel::setRestrictLaunchSources,
+                )
+            }
+            item {
+                FrameworkToggle(
+                    title = stringResource(R.string.module_updated_notification),
+                    subtitle = stringResource(R.string.module_updated_notification_summary),
+                    checked = moduleUpdatedNotification,
+                    enabled = daemonAlive,
+                    onCheckedChange = viewModel::setModuleUpdatedNotification,
+                )
+            }
+            item {
+                FrameworkToggle(
                     title = stringResource(R.string.status_notification),
                     subtitle = stringResource(R.string.status_notification_summary),
                     checked = statusNotification,
@@ -228,6 +249,12 @@ fun SystemStatusScreen(
                     onCheckedChange = viewModel::setForcedLauncherIcons,
                 )
             }
+
+
+
+
+
+
 
             // How to get back in. Only parasitically: installed, the manager has a launcher icon
             // like any other app and none of this means anything.

@@ -432,4 +432,24 @@
     <string name="action_install_other_user_prompt_app">Wähle den Nutzer, für den diese App installiert werden soll.</string>
     <string name="action_installed_other_user">Für %1$s installiert.</string>
     <string name="action_install_other_user_failed">Konnte nicht für %1$s installiert werden.</string>
+    <string name="module_updated_notification">Modul-Update-Hinweis</string>
+    <string name="module_updated_notification_summary">Ein Hinweis in der Benachrichtigungsleiste, wenn ein Modul aktualisiert wird oder ein neu installiertes Modul noch nicht aktiviert wurde.</string>
+    <string name="settings_splash">Startanimation</string>
+    <string name="settings_splash_summary">Beim Start von Vector den geflügelten Sieg anzeigen. Aus: Die App erscheint, sobald der Daemon geantwortet hat.</string>
+    <string name="appearance_motion">Seitenanimationen</string>
+    <string name="appearance_motion_off">Aus</string>
+    <string name="appearance_motion_fast">Schnell</string>
+    <string name="appearance_motion_default">Standard</string>
+    <string name="appearance_motion_slow">Langsam</string>
+    <string name="modules_update_check">Auf Modul-Updates prüfen</string>
+    <string name="modules_update_check_summary">Aus: keine Versionsprüfung gegen den Store und kein Update-Abzeichen an einem Modul.</string>
+    <string name="action_update_check_disabled">Update-Prüfungen sind aus</string>
+    <string name="action_update_check_disabled_summary">Aktivieren Sie sie im Modul-Filtermenü, um zu sehen, ob dieses Modul veraltet ist.</string>
+    <string name="appearance_motion_system">System</string>
+    <string name="appearance_motion_custom">Benutzerdefiniert</string>
+    <string name="animation_window_scale">Fensteranimationsskala</string>
+    <string name="animation_transition_scale">Übergangsanimationsskala</string>
+    <string name="animation_animator_scale">Animator-Dauerskala</string>
+    <string name="restrict_launch_sources">Nur der Root-Manager kann Vector öffnen</string>
+    <string name="restrict_launch_sources_summary">Deaktiviert den Tipp auf die Benachrichtigung, den Wählcode, Startbildschirm-Verknüpfungen und die installierte Kopie. Die Aktionsschaltfläche im Root-Manager funktioniert weiterhin.</string>
 </resources>

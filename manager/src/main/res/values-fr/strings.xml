@@ -432,4 +432,24 @@
     <string name="action_install_other_user_prompt_app">Choisissez l’utilisateur pour lequel installer cette appli.</string>
     <string name="action_installed_other_user">Installé pour %1$s.</string>
     <string name="action_install_other_user_failed">Impossible d’installer pour %1$s.</string>
+    <string name="module_updated_notification">Avis de mise à jour de module</string>
+    <string name="module_updated_notification_summary">Un avis dans le tiroir lorsqu’un module est mis à jour, ou lorsqu’un module fraîchement installé n’est pas encore activé.</string>
+    <string name="settings_splash">Animation d’ouverture</string>
+    <string name="settings_splash_summary">Afficher la Victoire Ailée pendant le démarrage de Vector. Désactivé : l’application apparaît dès que le daemon a répondu.</string>
+    <string name="appearance_motion">Animations de page</string>
+    <string name="appearance_motion_off">Désactivées</string>
+    <string name="appearance_motion_fast">Rapides</string>
+    <string name="appearance_motion_default">Par défaut</string>
+    <string name="appearance_motion_slow">Lentes</string>
+    <string name="modules_update_check">Vérifier les mises à jour des modules</string>
+    <string name="modules_update_check_summary">Désactivé : aucune vérification de version auprès du store, et aucun badge de mise à jour sur un module.</string>
+    <string name="action_update_check_disabled">Les vérifications sont désactivées</string>
+    <string name="action_update_check_disabled_summary">Activez-les dans le menu de filtres de Modules pour voir si ce module est obsolète.</string>
+    <string name="appearance_motion_system">Système</string>
+    <string name="appearance_motion_custom">Personnalisé</string>
+    <string name="animation_window_scale">Échelle d’animation des fenêtres</string>
+    <string name="animation_transition_scale">Échelle d’animation des transitions</string>
+    <string name="animation_animator_scale">Échelle de durée de l’animateur</string>
+    <string name="restrict_launch_sources">Seul le gestionnaire root peut ouvrir Vector</string>
+    <string name="restrict_launch_sources_summary">Désactive l’appui sur la notification, le code de composition, les raccourcis de l’écran d’accueil et la copie installée. Le bouton d’action du gestionnaire root continue de fonctionner.</string>
 </resources>

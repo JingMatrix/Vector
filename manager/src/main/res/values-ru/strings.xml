@@ -437,4 +437,24 @@
     <string name="action_install_other_user_prompt_app">Выберите пользователя, для которого установить приложение.</string>
     <string name="action_installed_other_user">Установлено для %1$s.</string>
     <string name="action_install_other_user_failed">Не удалось установить для %1$s.</string>
+    <string name="module_updated_notification">Уведомление об обновлении модуля</string>
+    <string name="module_updated_notification_summary">Уведомление в шторке, когда модуль обновлён или только что установленный модуль ещё не активирован.</string>
+    <string name="settings_splash">Анимация запуска</string>
+    <string name="settings_splash_summary">Показывать Крылатую Победу во время запуска Vector. Выкл.: приложение появляется сразу после ответа демона.</string>
+    <string name="appearance_motion">Анимации страниц</string>
+    <string name="appearance_motion_off">Выкл.</string>
+    <string name="appearance_motion_fast">Быстрые</string>
+    <string name="appearance_motion_default">По умолчанию</string>
+    <string name="appearance_motion_slow">Медленные</string>
+    <string name="modules_update_check">Проверять обновления модулей</string>
+    <string name="modules_update_check_summary">Выкл.: проверка версий в магазине не выполняется, значок обновления не появляется ни у одного модуля.</string>
+    <string name="action_update_check_disabled">Проверки обновлений отключены</string>
+    <string name="action_update_check_disabled_summary">Включите их в меню фильтров на экране «Модули», чтобы узнать, устарел ли этот модуль.</string>
+    <string name="appearance_motion_system">Системные</string>
+    <string name="appearance_motion_custom">Свои</string>
+    <string name="animation_window_scale">Масштаб анимации окон</string>
+    <string name="animation_transition_scale">Масштаб анимации переходов</string>
+    <string name="animation_animator_scale">Масштаб длительности аниматора</string>
+    <string name="restrict_launch_sources">Открывать Vector может только root-менеджер</string>
+    <string name="restrict_launch_sources_summary">Отключает нажатие на уведомление, код в наборе номера, ярлыки на главном экране и установленную копию. Кнопка действия в root-менеджере продолжает работать.</string>
 </resources>

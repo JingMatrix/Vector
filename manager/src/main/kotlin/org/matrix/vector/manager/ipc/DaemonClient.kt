@@ -215,6 +215,22 @@ class DaemonClient(private val serviceState: StateFlow<IManagerService?>) {
         it.setStatusNotificationEnabled(enabled)
     }
 
+    suspend fun isModuleUpdatedNotificationEnabled(): Result<Boolean> = runIpc {
+        it.isModuleUpdatedNotificationEnabled
+    }
+
+    suspend fun setModuleUpdatedNotificationEnabled(enabled: Boolean): Result<Unit> = runIpc {
+        it.setModuleUpdatedNotificationEnabled(enabled)
+    }
+
+    suspend fun isRestrictLaunchSources(): Result<Boolean> = runIpc {
+        it.isRestrictLaunchSources
+    }
+
+    suspend fun setRestrictLaunchSources(enabled: Boolean): Result<Unit> = runIpc {
+        it.setRestrictLaunchSources(enabled)
+    }
+
     suspend fun isVerboseLogEnabled(): Result<Boolean> = runIpc { it.isVerboseLogEnabled }
 
     suspend fun setVerboseLogEnabled(enabled: Boolean): Result<Unit> = runIpc { it.setVerboseLogEnabled(enabled)

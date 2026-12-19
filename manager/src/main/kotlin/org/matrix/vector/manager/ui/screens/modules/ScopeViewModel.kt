@@ -500,6 +500,15 @@ class ScopeViewModel(
                 savedScope.value = saved
                 draftScope.value = saved
 
+                // The module's own ApplicationInfo. The local PackageManager is asked first
+                // because it is cheap and its APK path is the one this process can actually open;
+                // that call carries no user id, so for a module held only by another user it
+                // answers nothing — and the daemon's enumeration, which is per user, is then the
+                // fallback. It has to stay the fallback rather than the first choice: the
+                // ApplicationInfo the daemon hands back points at an APK in a user the manager's
+                // own process may not be allowed to read, so opening it for the recommended scope
+                // failed and every such module came back with no recommended scope and no
+                // staticScope, which is the whole of what the origin labels are drawn from.
                 val info =
                     withContext(Dispatchers.IO) {
                         runCatching {
@@ -517,6 +526,17 @@ class ScopeViewModel(
                             }
                             .getOrNull()
                     }
+                        ?: withContext(Dispatchers.IO) {
+                            // The per-user enumeration above covers only the current user, and the
+                            // module being edited is not in it when this screen belongs to another
+                            // profile. The module scan is the same daemon query with MATCH_ANY_USER,
+                            // so it is where a copy held by another user can be found.
+                            appRepository
+                                .moduleScanPackages()
+                                .getOrNull()
+                                ?.firstOrNull { it.packageName == modulePackageName }
+                                ?.applicationInfo
+                        }
                 // One inspection, two answers: what the module asks to hook, and which generation
                 // of module it is. Both come out of the same pass over the APK, and opening it is
                 // the expensive part.

@@ -15,6 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import org.matrix.vector.manager.di.ServiceLocator
+import androidx.compose.runtime.CompositionLocalProvider
+import org.matrix.vector.ui.theme.AnimationScale
+import org.matrix.vector.ui.theme.LocalAnimationScale
 
 @Composable
 fun VectorTheme(content: @Composable () -> Unit) {
@@ -44,11 +47,33 @@ fun VectorTheme(content: @Composable () -> Unit) {
         }
     if (dark && amoled) scheme = scheme.toAmoled()
 
+    val motionSystem by settings.motionSystem.collectAsState()
+    val windowScale by settings.windowAnimationScale.collectAsState()
+    val transitionScale by settings.transitionAnimationScale.collectAsState()
+    val animatorScale by settings.animatorDurationScale.collectAsState()
+    CompositionLocalProvider(
+        LocalAnimationScale provides
+            AnimationScale(
+                system = motionSystem,
+                window = windowScale,
+                transition = transitionScale,
+                animator = animatorScale,
+            )
+    ) {
     MaterialExpressiveTheme(
         colorScheme = scheme,
-        // The expressive motion scheme is what makes a state change feel caused rather than
-        // scheduled. It drives the status indicator's shape morph and the nav transitions.
-        motionScheme = MotionScheme.expressive(),
+        // System hands the stock expressive scheme through unchanged; Custom scales the two
+        // spec families independently, at the reader's three values.
+        motionScheme =
+            if (motionSystem) MotionScheme.expressive()
+            else
+                ScaledMotionScheme(
+                    MotionScheme.expressive(),
+                    windowScale,
+                    transitionScale,
+                    animatorScale,
+                ),
         content = content,
     )
+    }
 }

@@ -324,7 +324,6 @@ fun HomeScreen(
                 ambience = AmbienceKind.from(ambienceKey),
                 ambienceSettings = VectorAmbienceSettings,
                 statusContentDescription = stringResource(R.string.status_open_details),
-                hintStatus = hintStatus,
                 onOpenStatus = {
                     // Counted before the navigation, not after arriving: the tap is what proves the
                     // badge was understood, and the page has other ways in that prove nothing.

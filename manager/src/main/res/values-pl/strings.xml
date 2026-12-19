@@ -494,4 +494,24 @@
     <string name="action_install_other_user_prompt_app">Wybierz użytkownika, dla którego zainstalować tę aplikację.</string>
     <string name="action_installed_other_user">Zainstalowano dla %1$s.</string>
     <string name="action_install_other_user_failed">Nie udało się zainstalować dla %1$s.</string>
+    <string name="module_updated_notification">Powiadomienie o aktualizacji modułu</string>
+    <string name="module_updated_notification_summary">Powiadomienie w panelu, gdy moduł zostanie zaktualizowany lub gdy świeżo zainstalowany moduł nie został jeszcze aktywowany.</string>
+    <string name="settings_splash">Animacja otwarcia</string>
+    <string name="settings_splash_summary">Pokazuj Skrzydlate Zwycięstwo podczas uruchamiania Vector. Wyłączone: aplikacja pojawia się, gdy tylko daemon odpowie.</string>
+    <string name="appearance_motion">Animacje stron</string>
+    <string name="appearance_motion_off">Wyłączone</string>
+    <string name="appearance_motion_fast">Szybkie</string>
+    <string name="appearance_motion_default">Domyślne</string>
+    <string name="appearance_motion_slow">Wolne</string>
+    <string name="modules_update_check">Sprawdzaj aktualizacje modułów</string>
+    <string name="modules_update_check_summary">Wyłączone: brak sprawdzania wersji w sklepie i brak odznaki aktualizacji na żadnym module.</string>
+    <string name="action_update_check_disabled">Sprawdzanie aktualizacji jest wyłączone</string>
+    <string name="action_update_check_disabled_summary">Włącz je w menu filtrów Modułów, aby sprawdzić, czy ten moduł jest przestarzały.</string>
+    <string name="appearance_motion_system">System</string>
+    <string name="appearance_motion_custom">Niestandardowy</string>
+    <string name="animation_window_scale">Skala animacji okien</string>
+    <string name="animation_transition_scale">Skala animacji przejść</string>
+    <string name="animation_animator_scale">Skala czasu animatora</string>
+    <string name="restrict_launch_sources">Tylko menedżer root może otworzyć Vector</string>
+    <string name="restrict_launch_sources_summary">Wyłącza dotknięcie powiadomienia, kod wybierania, skróty ekranu głównego i zainstalowaną kopię. Przycisk akcji w menedżerze root nadal działa.</string>
 </resources>

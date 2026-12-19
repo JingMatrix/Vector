@@ -188,6 +188,14 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
      * taught the whole notion to store one boolean. Muting also has to survive a module being
      * uninstalled and reinstalled, which a daemon-side per-module row would not.
      */
+    private val _moduleUpdateCheck = MutableStateFlow(prefs.getBoolean("module_update_check", false))
+    val moduleUpdateCheck: StateFlow<Boolean> = _moduleUpdateCheck.asStateFlow()
+
+    fun setModuleUpdateCheck(enabled: Boolean) {
+        prefs.edit().putBoolean("module_update_check", enabled).apply()
+        _moduleUpdateCheck.value = enabled
+    }
+
     private val _mutedUpdates =
         MutableStateFlow(prefs.getStringSet("muted_updates", emptySet())?.toSet() ?: emptySet())
     override val mutedUpdates: StateFlow<Set<String>> = _mutedUpdates.asStateFlow()
@@ -461,6 +469,66 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
      */
     private val _floatingNav = MutableStateFlow(prefs.getBoolean("floating_nav", false))
     val floatingNav: StateFlow<Boolean> = _floatingNav.asStateFlow()
+
+    private val _splashEnabled = MutableStateFlow(prefs.getBoolean("splash_enabled", false))
+    val splashEnabled: StateFlow<Boolean> = _splashEnabled.asStateFlow()
+
+    /**
+     * Mirrors the daemon's restrict-launch-sources flag. The daemon owns it — only it can reach
+     * the notification and the dialer code — and this copy exists so the switch on the status
+     * page can render without a binder round trip on every recomposition. Writes go through the
+     * daemon and the flow follows its answer.
+     */
+    private val _restrictLaunchSources = MutableStateFlow(prefs.getBoolean("restrict_launch_sources", false))
+    val restrictLaunchSources: StateFlow<Boolean> = _restrictLaunchSources.asStateFlow()
+
+    fun setRestrictLaunchSources(enabled: Boolean) {
+        prefs.edit().putBoolean("restrict_launch_sources", enabled).apply()
+        _restrictLaunchSources.value = enabled
+    }
+
+    private val _motionSystem = MutableStateFlow(prefs.getBoolean("motion_system", true))
+    val motionSystem: StateFlow<Boolean> = _motionSystem.asStateFlow()
+
+    fun setMotionSystem(enabled: Boolean) {
+        prefs.edit().putBoolean("motion_system", enabled).apply()
+        _motionSystem.value = enabled
+    }
+
+    private val _windowAnimationScale =
+        MutableStateFlow(prefs.getFloat("window_animation_scale", 0.5f))
+    val windowAnimationScale: StateFlow<Float> = _windowAnimationScale.asStateFlow()
+
+    fun setWindowAnimationScale(value: Float) {
+        val clamped = value.coerceIn(0f, 1.5f)
+        prefs.edit().putFloat("window_animation_scale", clamped).apply()
+        _windowAnimationScale.value = clamped
+    }
+
+    private val _transitionAnimationScale =
+        MutableStateFlow(prefs.getFloat("transition_animation_scale", 0f))
+    val transitionAnimationScale: StateFlow<Float> = _transitionAnimationScale.asStateFlow()
+
+    fun setTransitionAnimationScale(value: Float) {
+        val clamped = value.coerceIn(0f, 1.5f)
+        prefs.edit().putFloat("transition_animation_scale", clamped).apply()
+        _transitionAnimationScale.value = clamped
+    }
+
+    private val _animatorDurationScale =
+        MutableStateFlow(prefs.getFloat("animator_duration_scale", 0.5f))
+    val animatorDurationScale: StateFlow<Float> = _animatorDurationScale.asStateFlow()
+
+    fun setAnimatorDurationScale(value: Float) {
+        val clamped = value.coerceIn(0f, 1.5f)
+        prefs.edit().putFloat("animator_duration_scale", clamped).apply()
+        _animatorDurationScale.value = clamped
+    }
+
+    fun setSplashEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("splash_enabled", enabled).apply()
+        _splashEnabled.value = enabled
+    }
 
     fun setFloatingNav(enabled: Boolean) {
         prefs.edit().putBoolean("floating_nav", enabled).apply()

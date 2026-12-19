@@ -86,7 +86,7 @@ object PreferenceStore {
   }
 
   fun isStatusNotificationEnabled(): Boolean =
-      getModulePrefs("lspd", 0, "config")["enable_status_notification"] as? Boolean ?: true
+      getModulePrefs("lspd", 0, "config")["enable_status_notification"] as? Boolean ?: false
 
   fun setStatusNotification(enabled: Boolean) =
       updateModulePref("lspd", 0, "config", "enable_status_notification", enabled)
@@ -96,6 +96,19 @@ object PreferenceStore {
 
   fun setVerboseLog(enabled: Boolean) =
       updateModulePref("lspd", 0, "config", "enable_verbose_log", enabled)
+
+  fun isModuleUpdatedNotificationEnabled(): Boolean =
+      getModulePrefs("lspd", 0, "config")["enable_module_updated_notification"] as? Boolean ?: false
+
+  fun setModuleUpdatedNotification(enabled: Boolean) =
+      updateModulePref("lspd", 0, "config", "enable_module_updated_notification", enabled)
+
+  /** True when only the root manager's action button may open the manager. */
+  fun isRestrictLaunchSources(): Boolean =
+      getModulePrefs("lspd", 0, "config")["restrict_launch_sources"] as? Boolean ?: false
+
+  fun setRestrictLaunchSources(enabled: Boolean) =
+      updateModulePref("lspd", 0, "config", "restrict_launch_sources", enabled)
 
   fun isScopeRequestBlocked(pkg: String): Boolean =
       (getModulePrefs("lspd", 0, "config")["scope_request_blocked"] as? Set<*>)?.contains(pkg) ==
