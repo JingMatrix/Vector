@@ -500,23 +500,34 @@ class ScopeViewModel(
                 savedScope.value = saved
                 draftScope.value = saved
 
+                // The module's own ApplicationInfo, taken from the list already loaded for this
+                // user rather than asked of the local PackageManager. That call carries no user id:
+                // parasitically the manager runs inside com.android.shell and the query answers
+                // for the shell's user, and as an installed app it answers for whichever user
+                // installed it. A module in a work profile is then not found at all and its
+                // recommended scope and generation both come back empty, which is the whole of
+                // what the origin labels and the recommended ticks are drawn from. The daemon's
+                // enumeration already carries the ApplicationInfo for the right user, so taking it
+                // from there is both correct and cheaper — the APK it points at is the one this
+                // user's copy resolves to.
                 val info =
-                    withContext(Dispatchers.IO) {
-                        runCatching {
-                                packageManager.getApplicationInfo(
-                                    modulePackageName,
-                                    android.content.pm.PackageManager.GET_META_DATA,
-                                )
-                            }
-                            .onFailure { e ->
-                                logW(
-                                    "scope: package info for $modulePackageName (user $userId) " +
-                                        "unavailable, no recommended scope",
-                                    e,
-                                )
-                            }
-                            .getOrNull()
-                    }
+                    apps.firstOrNull { it.packageName == modulePackageName }?.applicationInfo
+                        ?: withContext(Dispatchers.IO) {
+                            runCatching {
+                                    packageManager.getApplicationInfo(
+                                        modulePackageName,
+                                        android.content.pm.PackageManager.GET_META_DATA,
+                                    )
+                                }
+                                .onFailure { e ->
+                                    logW(
+                                        "scope: package info for $modulePackageName (user $userId) " +
+                                            "unavailable, no recommended scope",
+                                        e,
+                                    )
+                                }
+                                .getOrNull()
+                        }
                 // One inspection, two answers: what the module asks to hook, and which generation
                 // of module it is. Both come out of the same pass over the APK, and opening it is
                 // the expensive part.

@@ -19,6 +19,7 @@ import org.matrix.vector.ui.LocalDialogLocalizer
 import org.matrix.vector.ui.watchSecondaryButton
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.runBlocking
 
 /**
  * The only activity.
@@ -63,7 +64,14 @@ class MainActivity : ComponentActivity() {
         val launchCategory = BuildConfig.MANAGER_PACKAGE_NAME + ".LAUNCH_MANAGER"
         val categories = intent?.categories?.toSet().orEmpty()
         android.util.Log.i("VectorMain", "Launch categories: " + categories)
-        if (ServiceLocator.settings.restrictLaunchSources.value && launchCategory !in categories) {
+        // The daemon is the source of truth, and the local preference is only a cache of it: the
+        // flag is per-process prefs, so a switch turned off in the parasitic manager leaves the
+        // installed manager's copy reading true and it went on refusing every launch. Ask the
+        // daemon directly, and fall back on the cached value only when it cannot answer at all.
+        val restrict =
+            runBlocking { ServiceLocator.daemon.isRestrictLaunchSources().getOrNull() }
+                ?: ServiceLocator.settings.restrictLaunchSources.value
+        if (restrict && launchCategory !in categories) {
             android.util.Log.i(
                 "VectorMain",
                 "Launch refused: restrict_launch_sources is on and no LAUNCH_MANAGER category"
