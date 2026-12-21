@@ -138,7 +138,7 @@ object ManagerService : IManagerService.Stub() {
 
   fun postStartManager(pid: Int): Boolean = pid == managerPid
 
-  private fun getManagerIntent(): Intent? {
+  private fun getManagerIntent(userId: Int): Intent? {
     if (managerIntent != null) return managerIntent
     runCatching {
           var intent =
@@ -146,18 +146,18 @@ object ManagerService : IManagerService.Stub() {
                 addCategory(Intent.CATEGORY_INFO)
                 setPackage(BuildConfig.MANAGER_INJECTED_PKG_NAME)
               }
-          var ris = packageManager?.queryIntentActivitiesCompat(intent, intent.type, 0, 0)
+          var ris = packageManager?.queryIntentActivitiesCompat(intent, intent.type, 0, userId)
 
           if (ris.isNullOrEmpty()) {
             intent.removeCategory(Intent.CATEGORY_INFO)
             intent.addCategory(Intent.CATEGORY_LAUNCHER)
-            ris = packageManager?.queryIntentActivitiesCompat(intent, intent.type, 0, 0)
+            ris = packageManager?.queryIntentActivitiesCompat(intent, intent.type, 0, userId)
           }
 
           if (ris.isNullOrEmpty()) {
             val pkgInfo =
                 packageManager?.getPackageInfoCompat(
-                    BuildConfig.MANAGER_INJECTED_PKG_NAME, PackageManager.GET_ACTIVITIES, 0)
+                    BuildConfig.MANAGER_INJECTED_PKG_NAME, PackageManager.GET_ACTIVITIES, userId)
             val activity = pkgInfo?.activities?.firstOrNull { it.processName == it.packageName }
             if (activity != null) {
               intent =
@@ -181,10 +181,13 @@ object ManagerService : IManagerService.Stub() {
   }
 
   fun openManager(withData: Uri?) {
-    val intent = getManagerIntent() ?: return
+    // The user in front, not user 0: in headless system user mode user 0 never has a screen. The
+    // host is a system package, so it resolves to the same component in every user.
+    val userId = runCatching { activityManager?.currentUser?.id }.getOrNull() ?: 0
+    val intent = getManagerIntent(userId) ?: return
     val launchIntent = Intent(intent).apply { data = withData }
     // Negative results are `ActivityManager.START_*` errors, the positive ones are all successes.
-    val result = activityManager?.startActivityAsUserCompat(launchIntent, 0) ?: -1
+    val result = activityManager?.startActivityAsUserCompat(launchIntent, userId) ?: -1
     if (result < 0) Log.e(TAG, "Failed to open manager: $result")
   }
 
@@ -195,7 +198,7 @@ object ManagerService : IManagerService.Stub() {
     // Set the SELinux label that allows apps to read/write shared xposed data
     SELinux.setFileContext(file.absolutePath, "u:object_r:xposed_file:s0")
 
-    // Change ownership to the target UID (e.g., 2000)
+    // Change ownership to the target UID (e.g., 2000, or 1002000 in user 10)
     runCatching { android.system.Os.chown(file.absolutePath, targetUid, targetUid) }
         .onFailure { Log.e(TAG, "Failed to chown ${file.path}", it) }
 
@@ -205,11 +208,12 @@ object ManagerService : IManagerService.Stub() {
     }
   }
 
-  private fun ensureWebViewPermission() {
-    val targetUid = BuildConfig.MANAGER_INJECTED_UID
+  private fun ensureWebViewPermission(userId: Int) {
+    val targetUid = userId * PER_USER_RANGE + BuildConfig.MANAGER_INJECTED_UID
     runCatching {
           val pkgInfo =
-              packageManager?.getPackageInfoCompat(BuildConfig.MANAGER_INJECTED_PKG_NAME, 0, 0)
+              packageManager?.getPackageInfoCompat(
+                  BuildConfig.MANAGER_INJECTED_PKG_NAME, 0, userId)
                   ?: return@runCatching
 
           val dataDir =
@@ -225,7 +229,8 @@ object ManagerService : IManagerService.Stub() {
   fun obtainManagerBinder(heartbeat: IBinder, pid: Int, uid: Int): IBinder {
     ManagerGuard(heartbeat, pid, uid)
     if (ConfigCache.isManager(uid)) {
-      ensureWebViewPermission()
+      // The host's cache in the caller's own user, owned by the host's uid in that user.
+      ensureWebViewPermission(uid / PER_USER_RANGE)
     }
     return this
   }
