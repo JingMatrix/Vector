@@ -236,9 +236,11 @@ void VectorModule::preAppSpecialize(zygisk::AppSpecializeArgs *args) {
     is_manager_app_ = false;
 
     // --- Manager App Special Handling ---
-    // We identify our manager app by a special UID and
+    // We identify our manager app by the app ID of the host package and
     // grant it internet permissions by adding it to the INET group.
-    if (args->uid == kHostPackageUid) {
+    // The app ID, not the full UID: the host runs as UserID * PER_USER_RANGE + AppID, and
+    // the foreground user is not always user 0 (e.g. headless system user mode).
+    if (args->uid % PER_USER_RANGE == kHostPackageUid) {
         lsplant::JUTFString nice_name_str(env_, args->nice_name);
         if (nice_name_str.get() == std::string(kManagerPackageName)) {
             LOGI("Manager app detected. Granting internet permissions.");

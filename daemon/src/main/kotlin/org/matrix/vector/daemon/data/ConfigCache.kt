@@ -91,9 +91,15 @@ object ConfigCache {
         if (uninstalled) null
         else
             runCatching {
+                  // The first user that holds it, user 0 first. User 0 is not always the one in
+                  // front: in headless system user mode it holds no apps at all. The app id is the
+                  // same in every user, and that is what [isManager] compares.
+                  val users = userManager?.getRealUsers()?.map { it.id }?.sorted() ?: listOf(0)
                   val info =
-                      packageManager?.getPackageInfoCompat(
-                          BuildConfig.DEFAULT_MANAGER_PACKAGE_NAME, 0, 0)
+                      users.firstNotNullOfOrNull {
+                        packageManager?.getPackageInfoCompat(
+                            BuildConfig.DEFAULT_MANAGER_PACKAGE_NAME, 0, it)
+                      }
                   val uid = info?.applicationInfo?.uid
                   val installedApkPath = info?.applicationInfo?.sourceDir
                   if (uid == null || installedApkPath == null) {
@@ -133,9 +139,16 @@ object ConfigCache {
         .onFailure { Log.e(TAG, "Failed to create misc directory", it) }
   }
 
+  /**
+   * Whether [uid] is the manager or its host, in any user. Compared by app id: a uid is
+   * `userId * PER_USER_RANGE + appId`, and the manager runs in whichever user is in front.
+   */
   fun isManager(uid: Int): Boolean {
     ensureCacheReady()
-    return uid == state.managerUid || uid == BuildConfig.MANAGER_INJECTED_UID
+    val appId = uid % PER_USER_RANGE
+    val managerUid = state.managerUid
+    return (managerUid >= 0 && appId == managerUid % PER_USER_RANGE) ||
+        appId == BuildConfig.MANAGER_INJECTED_UID
   }
 
   fun requestCacheUpdate() {
