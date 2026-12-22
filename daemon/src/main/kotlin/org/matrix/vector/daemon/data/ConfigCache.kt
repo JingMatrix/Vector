@@ -267,7 +267,14 @@ object ConfigCache {
           // Installed, enabled, and not loadable. Deleting the row here would silently un-enable a
           // module the user did enable, and they would find the switch off with no reason given.
           // The configuration stands; what could not be done is recorded and reported instead.
-          Log.w(TAG, "Failed to find path of $pkgName")
+          //
+          // Say which entries the loader was looking for. When this fires, the usual culprit is a
+          // module build that zipped xposed_init at the archive root instead of under assets/,
+          // and only this log can tell the module's author so.
+          Log.w(
+              TAG,
+              "Failed to find path of $pkgName: no assets/xposed_init or " +
+                  "META-INF/xposed/java_init.list entry found in ${appInfo.sourceDir}")
           unloadable[pkgName] = IManagerService.MODULE_LOAD_NO_APK
           return@forEach
         }
