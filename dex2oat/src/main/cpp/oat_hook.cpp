@@ -21,6 +21,10 @@
 
 namespace {
 const std::string_view kParamToRemove = "--inline-max-code-units=0";
+// The wrapper runs dex2oat through the linker, so the recorded command line starts with the fd
+// path of the stock binary. On Android 16 the command line is truncated to its length limit
+// (2048), which usually cuts off kParamToRemove at the end, so the fd path is the reliable marker.
+const std::string_view kWrapperPathPrefix = "/proc/self/fd/";
 std::string g_binary_path = getenv("DEX2OAT_CMD");  // The original binary path
 }  // namespace
 
@@ -91,6 +95,55 @@ bool IsNonDeterministic(const std::string_view& key) {
                        [&key](const auto& pair) { return pair.first.compare(key) == 0; });
 }
 
+// Fixed capacity of a non-deterministic field: ART always reserves exactly this many bytes for
+// the value (value + zero padding), followed by a terminating zero, whether or not the value was
+// truncated. Returns 0 for ordinary fields.
+size_t NonDeterministicCapacity(const std::string_view& key) {
+    for (const auto& [field, length] : art::OatHeader::kNonDeterministicFieldsAndLengths) {
+        if (field == key) return length;
+    }
+    return 0;
+}
+
+/**
+ * Locates the key-value store of an OatHeader without relying on the struct layout in oat.h.
+ * ART is updated through mainline, and newer OatHeader versions add fields before
+ * key_value_store_size_ (e.g. oat version 281 stores it at offset 72, not 68), so the compiled-in
+ * layout reads a wrong field (often 0). The store starts right after its 32-bit size, holds
+ * NUL-terminated key/value strings sorted by key, and ends with a NUL; the first key is always
+ * one of ART's known keys.
+ */
+uint8_t* FindKeyValueStore(void* header) {
+    static constexpr std::string_view kKnownKeys[] = {
+        "apex-versions",      "assume-value-sdk-int", "bootclasspath",
+        "bootclasspath-checksums", "classpath",       "compilation-reason",
+        "compiler-filter",    "concurrent-copying",   "debuggable",
+        "dex2oat-cmdline",    "enable-profile-code",  "native-debuggable",
+        "requires-image",
+    };
+    auto* base = reinterpret_cast<uint8_t*>(header);
+    for (size_t off = 48; off <= 256; off += sizeof(uint32_t)) {
+        uint32_t size;
+        std::memcpy(&size, base + off, sizeof(size));
+        if (size < 16 || size > (1u << 20)) continue;
+        const char* store = reinterpret_cast<const char*>(base + off + sizeof(uint32_t));
+        if (store[size - 1] != '\0') continue;
+        const void* nul = std::memchr(store, '\0', std::min<size_t>(size, 64));
+        if (!nul) continue;
+        std::string_view first_key(store, static_cast<const char*>(nul) - store);
+        if (std::find(std::begin(kKnownKeys), std::end(kKnownKeys), first_key) ==
+            std::end(kKnownKeys))
+            continue;
+        if (off + sizeof(uint32_t) != 72) {
+            LOGI("OatHeader key-value store found at offset %zu (size %u)",
+                 off + sizeof(uint32_t), size);
+        }
+        return reinterpret_cast<uint8_t*>(base + off + sizeof(uint32_t));
+    }
+    LOGE("OatHeader key-value store not found");
+    return nullptr;
+}
+
 /**
  * Parses the OAT KeyValueStore and spoofs the "dex2oat-cmdline" entry.
  *
@@ -127,10 +180,24 @@ bool SpoofKeyValueStore(uint8_t* store) {
             value_end + 1 < store_end && *(value_end + 1) == '\0' && IsNonDeterministic(key);
 
         if (key == art::OatHeader::kDex2OatCmdLineKey &&
-            value.find(kParamToRemove) != std::string_view::npos) {
+            (value.find(kParamToRemove) != std::string_view::npos ||
+             value.substr(0, kWrapperPathPrefix.size()) == kWrapperPathPrefix)) {
             std::string cleaned_cmd = process_cmd(value, g_binary_path);
             LOGI("Spoofing cmdline: Original size %zu -> New size %zu", value.length(),
                  cleaned_cmd.length());
+
+            // Non-deterministic field (ART with padded fields): the slot has a fixed capacity.
+            // A value truncated to exactly the limit has no padding byte after it, so the old
+            // has_padding test misses it. Both cases keep the writes inside the slot. Overwrite in
+            // place and truncate to the capacity, exactly as ART truncates the stock command line.
+            const size_t capacity = NonDeterministicCapacity(key);
+            if (capacity > 0 && (has_padding || value.length() == capacity)) {
+                LOGI("In-place spoofing dex2oat-cmdline (fixed capacity %zu)", capacity);
+                std::memset(const_cast<char*>(value_start), 0, capacity);
+                std::memcpy(const_cast<char*>(value_start), cleaned_cmd.c_str(),
+                            std::min(cleaned_cmd.length(), capacity));
+                return true;
+            }
 
             // We can overwrite in-place if the padding is enabled
             if (has_padding) {
@@ -186,8 +253,7 @@ DCL_HOOK_FUNC(uint8_t*, _ZNK3art9OatHeader16GetKeyValueStoreEv, void* header) {
 
 // For Android version 16+ : Intercept during checksum calculation
 DCL_HOOK_FUNC(void, _ZNK3art9OatHeader15ComputeChecksumEPj, void* header, uint32_t* checksum) {
-    auto* oat_header = reinterpret_cast<art::OatHeader*>(header);
-    uint8_t* const store = const_cast<uint8_t*>(oat_header->getKeyValueStore());
+    uint8_t* const store = FindKeyValueStore(header);
 
     SpoofKeyValueStore(store);
 
@@ -231,12 +297,14 @@ __attribute__((constructor)) static void initialize() {
         return;
     }
 
-    // Register hook for the standard KeyValueStore getter
+    // Hook both entry points independently. On Android 16 dex2oat can still import
+    // GetKeyValueStore (used elsewhere), so committing it succeeds, but the header that is
+    // written to the oat file never goes through it: OatWriter::WriteHeader only calls
+    // ComputeChecksum right before writing the header. Treating the first hook as a
+    // success left the cmdline unspoofed. Spoofing is idempotent, so both may fire.
     PLT_HOOK_REGISTER(dev, inode, _ZNK3art9OatHeader16GetKeyValueStoreEv);
-
-    // If the standard store hook fails (e.g., on Android 16+), try the Checksum hook
-    if (!lsplt::CommitHook()) {
-        PLT_HOOK_REGISTER(dev, inode, _ZNK3art9OatHeader15ComputeChecksumEPj);
-        lsplt::CommitHook();
-    }
+    const bool store_hooked = lsplt::CommitHook();
+    PLT_HOOK_REGISTER(dev, inode, _ZNK3art9OatHeader15ComputeChecksumEPj);
+    const bool checksum_hooked = lsplt::CommitHook();
+    LOGI("oat hooks: GetKeyValueStore=%d ComputeChecksum=%d", store_hooked, checksum_hooked);
 }
