@@ -142,8 +142,27 @@ fun IPackageManager.getPackageInfoWithComponents(
   return pkgInfo
 }
 
-/** Extracts all unique process names associated with a package's components. */
+/**
+ * Extracts all unique process names associated with a package's components.
+ *
+ * All four component arrays being null is not "no processes" but "could not retrieve them": a
+ * large manifest (e-wallets like DANA, super-apps with many vendored SDKs) overflows the one-MB
+ * binder transaction for `getPackageInfo` with `GET_ACTIVITIES|GET_SERVICES|GET_RECEIVERS|
+ * GET_PROVIDERS`, and [getPackageInfoWithComponents]'s per-type fallback can fail every subquery
+ * too — leaving every array at its unqueried-default null. Treating that as an empty component
+ * list silently drops the package from every `filterNoProcess = true` enumeration, which is the
+ * scope picker's: the app simply does not appear, and the user has no way to add it.
+ *
+ * Fall back to the manifest's declared per-package process (`android:process` on the
+ * `<application>` element) or the package name, so the caller sees the implicit default process
+ * every app has at least one of. A false positive here is a visible row the module cannot hook;
+ * a false negative — the current bug — is an app that cannot be targeted at all.
+ */
 fun PackageInfo.fetchProcesses(): Set<String> {
+  if (activities == null && receivers == null && providers == null && services == null) {
+    return setOf(applicationInfo?.processName ?: packageName)
+  }
+
   val processNames = mutableSetOf<String>()
 
   val componentArrays = arrayOf(activities, receivers, providers)
@@ -257,10 +276,17 @@ fun IPackageManager.getInstalledPackagesFromAllUsers(
     return result
         .parallelStream()
         .filter {
-          getPackageInfoWithComponents(
+          val pi = getPackageInfoWithComponents(
                   it.packageName, MATCH_ALL_FLAGS, it.applicationInfo!!.uid / PER_USER_RANGE)
-              ?.fetchProcesses()
-              ?.isNotEmpty() == true
+          // A null `pi` means `getPackageInfo` with the four `GET_*` flags failed and so did the
+          // per-type fallback — in practice the one-MB binder transaction overflowed on a
+          // manifest big enough to exceed it (e-wallets, super-apps with many vendored SDKs,
+          // builds that ship a large `<application>` meta-data table). The package passed
+          // `isPackageAvailable` above and the previous call to `getInstalledPackages` returned
+          // an `applicationInfo` for it, so the package exists and has a process — we just
+          // could not enumerate its components. Dropping it here hid such apps from every scope
+          // picker with no way back; keep them so the module can target them.
+          pi?.fetchProcesses()?.isNotEmpty() ?: true
         }
         .collect(Collectors.toList())
   }
