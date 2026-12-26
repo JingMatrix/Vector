@@ -28,6 +28,7 @@ import org.matrix.vector.daemon.env.Dex2OatServer
 import org.matrix.vector.daemon.env.LogcatMonitor
 import org.matrix.vector.daemon.ipc.BRIDGE_TRANSACTION_CODE
 import org.matrix.vector.daemon.ipc.ManagerService
+import org.matrix.vector.daemon.ipc.ModuleAppService
 import org.matrix.vector.daemon.ipc.SystemServerService
 import org.matrix.vector.daemon.utils.applyNotificationWorkaround
 
@@ -186,6 +187,9 @@ object VectorDaemon {
                   bridgeBinder?.unlinkToDeath(this, 0)
                   bridgeBinder = null
                   clearSystemCaches()
+                  // The new system_server gets a fresh uid observer; without dropping the old
+                  // delivery state, module apps whose uids were already served never get a binder.
+                  ModuleAppService.uidClear()
                   SystemServerService.binderDied() // Cleanup old references
                   // Nothing will look the invented name up again, so stop holding it.
                   if (startedAfterSystemServer) SystemServerService.unregisterProxyService()

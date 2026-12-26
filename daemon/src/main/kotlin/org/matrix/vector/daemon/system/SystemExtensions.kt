@@ -63,6 +63,19 @@ fun IPackageManager.getPackageInfoCompat(
 }
 
 /**
+ * A package's version code on every release this daemon runs on.
+ *
+ * `getLongVersionCode()` arrived in P; calling it on API 27 throws `NoSuchMethodError` and took the
+ * daemon down during the first cache update after a manager connected. Below P the int field carries
+ * the whole version code, since `versionCodeMajor` did not exist yet.
+ */
+val PackageInfo.versionCodeCompat: Long
+  @Suppress("DEPRECATION")
+  get() =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) longVersionCode
+      else versionCode.toLong()
+
+/**
  * Checks if the package is truly available for the given user. Apps can be "installed" but
  * disabled/hidden by profile owners.
  */

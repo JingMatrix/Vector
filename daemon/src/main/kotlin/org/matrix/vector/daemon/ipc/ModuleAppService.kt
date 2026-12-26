@@ -152,8 +152,26 @@ class ModuleAppService(private val loadedModule: LoadedModule) : IXposedService.
     private val binderExecutor =
         Executors.newCachedThreadPool { r -> Thread(r, "vector-module-binder") }
 
+    /**
+     * Re-arms delivery bookkeeping when the system server is replaced.
+     *
+     * The uid observer belongs to the system_server that registered it, so the replacement only
+     * reports transitions from that point on; uids left in [uidSet] would never be re-armed and
+     * their module apps would come back without a service binder until force-stopped. Clearing
+     * [sending] and unlinking [deliveries] under [deliveryLock] also stops an in-flight send from
+     * the old system_server committing over the new one, and forgetting [binderFailures] gives a
+     * module that was throttled before the restart a fresh attempt.
+     */
     fun uidClear() {
-      uidSet.clear()
+      synchronized(deliveryLock) {
+        uidSet.clear()
+        sending.clear()
+        deliveries.values.forEach { (binder, recipient) ->
+          runCatching { binder.unlinkToDeath(recipient, 0) }
+        }
+        deliveries.clear()
+        binderFailures.clear()
+      }
     }
 
     fun uidStarts(uid: Int) {
