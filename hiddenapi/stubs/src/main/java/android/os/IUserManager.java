@@ -2,6 +2,8 @@ package android.os;
 
 import android.content.pm.UserInfo;
 
+import androidx.annotation.RequiresApi;
+
 import java.util.List;
 
 public interface IUserManager extends IInterface {
@@ -14,6 +16,9 @@ public interface IUserManager extends IInterface {
     UserInfo getUserInfo(int userHandle) throws RemoteException;
 
     UserInfo getProfileParent(int userId) throws RemoteException;
+
+    @RequiresApi(34)
+    boolean isHeadlessSystemUserMode() throws RemoteException;
 
     abstract class Stub extends Binder implements IUserManager {
 

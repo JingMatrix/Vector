@@ -91,12 +91,10 @@ object ConfigCache {
         if (uninstalled) null
         else
             runCatching {
-                  // The first user that holds it, user 0 first. User 0 is not always the one in
-                  // front: in headless system user mode it holds no apps at all. The app id is the
-                  // same in every user, and that is what [isManager] compares.
-                  val users = userManager?.getRealUsers()?.map { it.id }?.sorted() ?: listOf(0)
+                  // The first user that holds it, since a headless user 0 holds no apps at all.
+                  // The app id is the same in every user, and that is what [isManager] compares.
                   val info =
-                      users.firstNotNullOfOrNull {
+                      managerUserIds().firstNotNullOfOrNull {
                         packageManager?.getPackageInfoCompat(
                             BuildConfig.DEFAULT_MANAGER_PACKAGE_NAME, 0, it)
                       }
@@ -111,6 +109,7 @@ object ConfigCache {
                   Log.i(TAG, "Manager verified and found at UID: $uid")
                   uid
                 }
+                .onFailure { Log.w(TAG, "Manager not accepted", it) }
                 .getOrNull()
 
     synchronized(this) { state = state.copy(managerUid = resolved ?: -1) }
@@ -140,15 +139,21 @@ object ConfigCache {
   }
 
   /**
-   * Whether [uid] is the manager or its host, in any user. Compared by app id: a uid is
-   * `userId * PER_USER_RANGE + appId`, and the manager runs in whichever user is in front.
+   * Whether [uid] is the manager or its host, in a user who may run it. Compared by app id: a uid
+   * is `userId * PER_USER_RANGE + appId`.
+   *
+   * What it opens is the whole device, a reboot and a flash as root included, so a guest does not
+   * get it by installing the manager; see [isManagerUser].
    */
   fun isManager(uid: Int): Boolean {
     ensureCacheReady()
     val appId = uid % PER_USER_RANGE
     val managerUid = state.managerUid
-    return (managerUid >= 0 && appId == managerUid % PER_USER_RANGE) ||
-        appId == BuildConfig.MANAGER_INJECTED_UID
+    val isManagerApp =
+        (managerUid >= 0 && appId == managerUid % PER_USER_RANGE) ||
+            appId == BuildConfig.MANAGER_INJECTED_UID
+    // The app first: this is asked for every process that starts, and the user costs a call.
+    return isManagerApp && isManagerUser(uid / PER_USER_RANGE)
   }
 
   fun requestCacheUpdate() {

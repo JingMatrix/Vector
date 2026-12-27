@@ -181,9 +181,12 @@ object ManagerService : IManagerService.Stub() {
   }
 
   fun openManager(withData: Uri?) {
-    // The user in front, not user 0: in headless system user mode user 0 never has a screen. The
-    // host is a system package, so it resolves to the same component in every user.
-    val userId = runCatching { activityManager?.currentUser?.id }.getOrNull() ?: 0
+    val userId = personUserId()
+    if (!isManagerUser(userId)) {
+      Log.w(TAG, "Not opening the manager: user $userId is not an admin")
+      return
+    }
+    // The host is a system package, so it resolves to the same component in every user.
     val intent = getManagerIntent(userId) ?: return
     val launchIntent = Intent(intent).apply { data = withData }
     // Negative results are `ActivityManager.START_*` errors, the positive ones are all successes.

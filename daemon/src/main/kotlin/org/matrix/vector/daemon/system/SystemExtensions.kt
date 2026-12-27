@@ -300,6 +300,32 @@ fun IActivityManager.registerReceiverCompat(
       .getOrNull()
 }
 
+/** Whether user 0 is not a person's. False before Android 14, where `IUserManager` cannot say. */
+fun isHeadlessSystemUserMode(): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+        runCatching { userManager?.isHeadlessSystemUserMode }.getOrNull() == true
+
+/** The user the daemon answers to: user 0, or whoever is in front where user 0 is headless. */
+fun personUserId(): Int =
+    if (isHeadlessSystemUserMode())
+        runCatching { activityManager?.currentUser?.id }.getOrNull() ?: 0
+    else 0
+
+/**
+ * Whether [userId] may run the manager and answer for its modules: user 0, or an admin where user 0
+ * is headless. A user the platform cannot tell us about may not.
+ */
+fun isManagerUser(userId: Int): Boolean =
+    userId == 0 ||
+        (isHeadlessSystemUserMode() &&
+            runCatching { userManager?.getUserInfo(userId)?.isAdmin }.getOrNull() == true)
+
+/** Where the manager and its notices can be: user 0 alone, or any user where it is headless. */
+fun managerUserIds(): List<Int> =
+    if (isHeadlessSystemUserMode())
+        userManager?.getRealUsers().orEmpty().map { it.id }.sorted().ifEmpty { listOf(0) }
+    else listOf(0)
+
 fun IActivityManager.broadcastIntentCompat(intent: Intent) {
   val appThread = SystemContext.appThread
   runCatching {
