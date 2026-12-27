@@ -300,7 +300,33 @@ fun IActivityManager.registerReceiverCompat(
       .getOrNull()
 }
 
-fun IActivityManager.broadcastIntentCompat(intent: Intent) {
+/** Whether user 0 is not a person's. False before Android 14, where `IUserManager` cannot say. */
+fun isHeadlessSystemUserMode(): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+        runCatching { userManager?.isHeadlessSystemUserMode }.getOrNull() == true
+
+/** The user the daemon answers to: user 0, or whoever is in front where user 0 is headless. */
+fun personUserId(): Int =
+    if (isHeadlessSystemUserMode())
+        runCatching { activityManager?.currentUser?.id }.getOrNull() ?: 0
+    else 0
+
+/**
+ * Whether [userId] may run the manager and answer for its modules: user 0, or an admin where user 0
+ * is headless. A user the platform cannot tell us about may not.
+ */
+fun isManagerUser(userId: Int): Boolean =
+    userId == 0 ||
+        (isHeadlessSystemUserMode() &&
+            runCatching { userManager?.getUserInfo(userId)?.isAdmin }.getOrNull() == true)
+
+/** Where the manager and its notices can be: user 0 alone, or any user where it is headless. */
+fun managerUserIds(): List<Int> =
+    if (isHeadlessSystemUserMode())
+        userManager?.getRealUsers().orEmpty().map { it.id }.sorted().ifEmpty { listOf(0) }
+    else listOf(0)
+
+fun IActivityManager.broadcastIntentCompat(intent: Intent, userId: Int) {
   val appThread = SystemContext.appThread
   runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -320,13 +346,26 @@ fun IActivityManager.broadcastIntentCompat(intent: Intent) {
               null,
               true,
               false,
-              0)
+              userId)
         } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R) {
           broadcastIntentWithFeature(
-              appThread, null, intent, null, null, 0, null, null, null, -1, null, true, false, 0)
+              appThread,
+              null,
+              intent,
+              null,
+              null,
+              0,
+              null,
+              null,
+              null,
+              -1,
+              null,
+              true,
+              false,
+              userId)
         } else {
           broadcastIntent(
-              appThread, intent, null, null, 0, null, null, null, -1, null, true, false, 0)
+              appThread, intent, null, null, 0, null, null, null, -1, null, true, false, userId)
         }
       }
       .onFailure { Log.e(TAG, "broadcastIntent failed", it) }

@@ -91,9 +91,13 @@ object ConfigCache {
         if (uninstalled) null
         else
             runCatching {
+                  // The first user that holds it, since a headless user 0 holds no apps at all.
+                  // The app id is the same in every user, and that is what [isManager] compares.
                   val info =
-                      packageManager?.getPackageInfoCompat(
-                          BuildConfig.DEFAULT_MANAGER_PACKAGE_NAME, 0, 0)
+                      managerUserIds().firstNotNullOfOrNull {
+                        packageManager?.getPackageInfoCompat(
+                            BuildConfig.DEFAULT_MANAGER_PACKAGE_NAME, 0, it)
+                      }
                   val uid = info?.applicationInfo?.uid
                   val installedApkPath = info?.applicationInfo?.sourceDir
                   if (uid == null || installedApkPath == null) {
@@ -105,6 +109,7 @@ object ConfigCache {
                   Log.i(TAG, "Manager verified and found at UID: $uid")
                   uid
                 }
+                .onFailure { Log.w(TAG, "Manager not accepted", it) }
                 .getOrNull()
 
     synchronized(this) { state = state.copy(managerUid = resolved ?: -1) }
@@ -133,9 +138,22 @@ object ConfigCache {
         .onFailure { Log.e(TAG, "Failed to create misc directory", it) }
   }
 
+  /**
+   * Whether [uid] is the manager or its host, in a user who may run it. Compared by app id: a uid
+   * is `userId * PER_USER_RANGE + appId`.
+   *
+   * What it opens is the whole device, a reboot and a flash as root included, so a guest does not
+   * get it by installing the manager; see [isManagerUser].
+   */
   fun isManager(uid: Int): Boolean {
     ensureCacheReady()
-    return uid == state.managerUid || uid == BuildConfig.MANAGER_INJECTED_UID
+    val appId = uid % PER_USER_RANGE
+    val managerUid = state.managerUid
+    val isManagerApp =
+        (managerUid >= 0 && appId == managerUid % PER_USER_RANGE) ||
+            appId == BuildConfig.MANAGER_INJECTED_UID
+    // The app first: this is asked for every process that starts, and the user costs a call.
+    return isManagerApp && isManagerUser(uid / PER_USER_RANGE)
   }
 
   fun requestCacheUpdate() {

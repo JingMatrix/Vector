@@ -26,10 +26,10 @@ import org.matrix.vector.manager.stackTraceOf
  * crash on the network path — the class of crash this exists to catch.
  *
  * **The directory is not a choice.** `FileSystem.getLogs`, which builds the zip the log screen
- * exports, already collects two of them:
+ * exports, already collects two of them for each user the manager may run in:
  * ```
- * addDir("crash_shell",   File("/data/data/${'$'}{MANAGER_INJECTED_PKG_NAME}/cache/crash"))
- * addDir("crash_manager", File("/data/data/${'$'}{DEFAULT_MANAGER_PACKAGE_NAME}/cache/crash"))
+ * addDir("crash_shell$suffix", File("/data/user/$id/$MANAGER_INJECTED_PKG_NAME/cache/crash"))
+ * addDir("crash_manager$suffix", File("/data/user/$id/$DEFAULT_MANAGER_PACKAGE_NAME/cache/crash"))
  * ```
  * Those are this process's `cacheDir/crash` in each of the two ways the manager can run —
  * parasitically inside `com.android.shell`, or standalone. Writing here means a crash travels in
