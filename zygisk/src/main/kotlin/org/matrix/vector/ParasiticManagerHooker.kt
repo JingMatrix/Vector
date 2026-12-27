@@ -489,9 +489,8 @@ object ParasiticManagerHooker {
                     managerFd = pfd.detachFd()
                     hookForManager(managerService)
                 } else {
-                    XposedHelpers.findAndHookMethod(
-                        LoadedApk::class.java,
-                        "getClassLoader",
+                    var classLoaderUnhook: XC_MethodHook.Unhook? = null
+                    val classLoaderHook =
                         object : XC_MethodHook() {
                             override fun afterHookedMethod(param: MethodHookParam<*>) {
                                 val mAppInfo =
@@ -502,10 +501,18 @@ object ParasiticManagerHooker {
                                 if (mAppInfo.packageName == BuildConfig.ManagerPackageName) {
                                     val classLoader = param.result as ClassLoader
                                     sendBinderToManager(classLoader, managerService.asBinder())
+                                    // The manager takes each hand-over for a reconnected daemon
+                                    // and enumerates every installed package again.
+                                    classLoaderUnhook!!.unhook()
                                 }
                             }
-                        },
-                    )
+                        }
+                    classLoaderUnhook =
+                        XposedHelpers.findAndHookMethod(
+                            LoadedApk::class.java,
+                            "getClassLoader",
+                            classLoaderHook,
+                        )
                 }
                 Utils.logD("Vector manager injected successfully into process.")
                 true
