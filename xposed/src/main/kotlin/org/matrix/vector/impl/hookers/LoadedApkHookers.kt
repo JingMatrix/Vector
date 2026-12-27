@@ -169,17 +169,23 @@ object LoadedApkCreateCLHooker : XposedInterface.Hooker {
             val ctx = PackageContextHelper.resolve(loadedApk, apkPackageName)
 
             // Dispatch Modern Lifecycle: onPackageReady
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val appComponentFactory = loadedApk.getFieldValue<Any>("mAppComponentFactory")
-                VectorLifecycleManager.dispatchPackageReady(
-                    ctx.packageName,
-                    appInfo,
-                    ctx.isFirstPackage,
-                    defaultClassLoader,
-                    classLoader,
-                    appComponentFactory,
-                )
-            }
+            // mAppComponentFactory arrived in P, but VectorLifecycleManager already has a fallback
+            // param whose getClassLoader() works below P. Gating the whole dispatch on P left API
+            // 102 modules with no host classloader on API 27.
+            val appComponentFactory =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    loadedApk.getFieldValue<Any>("mAppComponentFactory")
+                } else {
+                    null
+                }
+            VectorLifecycleManager.dispatchPackageReady(
+                ctx.packageName,
+                appInfo,
+                ctx.isFirstPackage,
+                defaultClassLoader,
+                classLoader,
+                appComponentFactory,
+            )
 
             // Legacy API: Only dispatch once during initial load
             if (isInitialLoad) {

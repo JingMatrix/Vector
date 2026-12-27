@@ -152,8 +152,38 @@ class ModuleAppService(private val loadedModule: LoadedModule) : IXposedService.
     private val binderExecutor =
         Executors.newCachedThreadPool { r -> Thread(r, "vector-module-binder") }
 
+    /**
+     * External provider tokens for secondary users below Q, keyed by authority and user id.
+     *
+     * Below Q, `removeContentProviderExternal` resolves the provider against the caller's user
+     * (the daemon's, 0), so a reference taken for a secondary user cannot be released explicitly.
+     * The platform keeps those references in `ContentProviderRecord.externalProcessTokenToHandle`,
+     * a map keyed by token, and links each handle to the token's death. Handing out a fresh token
+     * on every delivery adds a new handle each time; reusing one token per (authority, user) keeps
+     * it to a single handle whose death link releases it when the daemon dies.
+     */
+    private val legacySecondaryTokens = ConcurrentHashMap<String, Binder>()
+
+    /**
+     * Re-arms delivery bookkeeping when the system server is replaced.
+     *
+     * The uid observer belongs to the system_server that registered it, so the replacement only
+     * reports transitions from that point on; uids left in [uidSet] would never be re-armed and
+     * their module apps would come back without a service binder until force-stopped. Clearing
+     * [sending] and unlinking [deliveries] under [deliveryLock] also stops an in-flight send from
+     * the old system_server committing over the new one, and forgetting [binderFailures] gives a
+     * module that was throttled before the restart a fresh attempt.
+     */
     fun uidClear() {
-      uidSet.clear()
+      synchronized(deliveryLock) {
+        uidSet.clear()
+        sending.clear()
+        deliveries.values.forEach { (binder, recipient) ->
+          runCatching { binder.unlinkToDeath(recipient, 0) }
+        }
+        deliveries.clear()
+        binderFailures.clear()
+      }
     }
 
     fun uidStarts(uid: Int) {
@@ -349,7 +379,10 @@ class ModuleAppService(private val loadedModule: LoadedModule) : IXposedService.
     // A real token rather than null also buys a death link: the platform builds a handle object
     // around it and releases the reference itself if we die. A null token is only a counter, with
     // nothing to link, which is why the old leak was permanent rather than merely long.
-    val token = Binder()
+    val token =
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && userId != 0)
+            legacySecondaryTokens.computeIfAbsent("$authority:$userId") { Binder() }
+        else Binder()
     return runCatching {
           // The tag argument arrived in Q, replacing the three-argument form rather than
           // overloading it, so each side of that line is a NoSuchMethodError on the other. The
@@ -417,8 +450,9 @@ class ModuleAppService(private val loadedModule: LoadedModule) : IXposedService.
    * and there the platform resolves the name against the *caller's* user, which is the daemon's:
    * a reference taken for a module in a secondary user cannot be given back at all, and asking
    * anyway would decrement the token-less counter of whatever record user 0 has under that name.
-   * So on those two releases a secondary user's reference is left to the token instead — the
-   * platform links the handle to the token's death, so the reference goes when the daemon does.
+   * So on those two releases a secondary user's reference is left to the token instead — [sendBinder]
+   * reuses one token per (authority, user) so the platform's token-keyed handle map cannot grow
+   * with deliveries, and the death link releases it when the daemon dies.
    */
   private fun releaseProvider(authority: String, token: Binder, userId: Int) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && userId != 0) {

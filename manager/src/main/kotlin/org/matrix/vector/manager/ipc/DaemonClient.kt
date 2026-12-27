@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Binder
+import kotlinx.coroutines.CancellationException
 import org.matrix.vector.ipc.IManagerService
 import org.matrix.vector.manager.logE
 import org.matrix.vector.manager.logW
@@ -42,13 +44,42 @@ class DaemonClient(private val serviceState: StateFlow<IManagerService?>) {
             }
             try {
                 Result.success(block(binder))
+            } catch (e: CancellationException) {
+                // Cancellation is not a failed transaction. Swallowing it into a Result would leave
+                // the caller's coroutine running on a value it was cancelled before it could use,
+                // and nothing here would ever say so.
+                throw e
             } catch (e: Exception) {
                 // Deliberately broad. A SecurityException, an IllegalArgumentException, or a
                 // RuntimeException thrown while unparcelling a large ParcelableListSlice are all
                 // reachable here, and any of them escaping fails the calling coroutine — which for
                 // an unhandled failure in a viewModelScope means the process goes down.
-                logW("ipc: daemon transaction failed", e)
+                //
+                // The liveness is logged rather than branched on. A DeadObjectException is what
+                // Android 8.1 answers both when the daemon is gone and when this process's binder
+                // receive space is full, so the exception type says nothing about which happened
+                // (ModuleAppService reaches the same conclusion on the daemon side). The flag is a
+                // local read of BpBinder's state — no transaction — so it is safe to ask here, and
+                // it is the one fact that tells the two apart in the log.
+                logW(
+                    "ipc: daemon transaction failed (binder alive=" +
+                        "${binder.asBinder()?.isBinderAlive})",
+                    e,
+                )
                 Result.failure(e)
+            } finally {
+                // Recycle is not release. Freeing a reply buffer only queues BC_FREE_BUFFER on this
+                // thread's IPCThreadState, and the kernel does not see it until the same thread next
+                // talks to the driver. These calls run on Dispatchers.IO threads that leave as soon
+                // as the coroutine returns, so the last page of every ParcelableListSlice — 64 KB
+                // each — stayed delivered until the thread happened to be reused. Fourteen of those
+                // fill the 1 MB receive space, and every call after that fails with ENOSPC, which
+                // Android 8.1 reports as a DeadObjectException. Must be inside the block: the
+                // command is flushed for the calling thread only.
+                //
+                // Guarded because this is a finally: anything it threw would replace the Result the
+                // try or catch just produced, which is the very crash the catch above prevents.
+                runCatching { Binder.flushPendingCommands() }
             }
         }
 

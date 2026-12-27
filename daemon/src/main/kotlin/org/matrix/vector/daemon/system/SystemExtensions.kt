@@ -57,10 +57,28 @@ fun IPackageManager.getPackageInfoCompat(
 ): PackageInfo? {
   return try {
     getPackageInfoCompatThrows(packageName, flags, userId)
+  } catch (e: NoSuchMethodError) {
+    // An Error, so the catch below never saw it: a hidden-API overload this build expects but the
+    // device lacks. Every caller already treats null as "no answer" and asks again another way.
+    Log.e(TAG, "getPackageInfoCompat: no such overload on API ${Build.VERSION.SDK_INT}", e)
+    null
   } catch (e: Exception) {
     null
   }
 }
+
+/**
+ * A package's version code on every release this daemon runs on.
+ *
+ * `getLongVersionCode()` arrived in P; calling it on API 27 throws `NoSuchMethodError` and took the
+ * daemon down during the first cache update after a manager connected. Below P the int field carries
+ * the whole version code, since `versionCodeMajor` did not exist yet.
+ */
+val PackageInfo.versionCodeCompat: Long
+  @Suppress("DEPRECATION")
+  get() =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) longVersionCode
+      else versionCode.toLong()
 
 /**
  * Checks if the package is truly available for the given user. Apps can be "installed" but

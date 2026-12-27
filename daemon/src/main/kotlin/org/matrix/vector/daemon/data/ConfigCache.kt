@@ -291,7 +291,7 @@ object ConfigCache {
                   // its own authentication in `ModuleAppService.ensureModule` against a caller's
                   // 10136 and never be sent its binder.
                   appId = appInfo.uid % PER_USER_RANGE
-                  versionCode = pkgInfo.longVersionCode
+                  versionCode = pkgInfo.versionCodeCompat
                   applicationInfo = appInfo
                   service = oldModule?.service ?: InjectedModuleService(pkgName)
                   code = loaded.apk

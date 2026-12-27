@@ -80,23 +80,13 @@ object VectorLifecycleManager {
                 )
             } else {
                 // Fallback for API < 28 (or if factory is null).
-                object : PackageReadyParam {
-                    override fun getPackageName() = packageName
-
-                    override fun getApplicationInfo() = appInfo
-
-                    override fun isFirstPackage() = isFirst
-
-                    override fun getDefaultClassLoader() = defaultClassLoader
-
-                    override fun getClassLoader() = classLoader
-
-                    override fun getAppComponentFactory(): android.app.AppComponentFactory {
-                        throw UnsupportedOperationException(
-                            "AppComponentFactory is not available on this API level"
-                        )
-                    }
-                }
+                PackageReadyParamImplLegacy(
+                    packageName,
+                    appInfo,
+                    isFirst,
+                    defaultClassLoader,
+                    classLoader,
+                )
             }
 
         activeModules.forEach { module ->
@@ -130,6 +120,34 @@ object VectorLifecycleManager {
                     )
                 }
         }
+    }
+}
+
+// Isolate the class so the Verifier doesn't crash on Android 8.1 and below.
+// PackageReadyParam declares getAppComponentFactory() with an API 28 return type, so the
+// implementation that mentions that type lives in its own class rather than in the dispatcher
+private class PackageReadyParamImplLegacy(
+    private val packageName: String,
+    private val appInfo: ApplicationInfo,
+    private val isFirst: Boolean,
+    private val defaultClassLoader: ClassLoader,
+    private val classLoader: ClassLoader,
+) : PackageReadyParam {
+    override fun getPackageName() = packageName
+
+    override fun getApplicationInfo() = appInfo
+
+    override fun isFirstPackage() = isFirst
+
+    override fun getDefaultClassLoader() = defaultClassLoader
+
+    override fun getClassLoader() = classLoader
+
+    @RequiresApi(Build.VERSION_CODES.P)
+    override fun getAppComponentFactory(): android.app.AppComponentFactory {
+        throw UnsupportedOperationException(
+            "AppComponentFactory is not available on this API level"
+        )
     }
 }
 
