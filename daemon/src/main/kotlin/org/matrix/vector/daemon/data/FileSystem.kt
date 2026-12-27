@@ -35,6 +35,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import org.matrix.vector.ipc.ModuleCode
 import org.matrix.vector.daemon.BuildConfig
+import org.matrix.vector.daemon.system.managerUserIds
 import org.matrix.vector.daemon.utils.ObfuscationManager
 
 private const val TAG = "VectorFileSystem"
@@ -637,12 +638,15 @@ object FileSystem {
             // Gather system crash traces
             addDir("tombstones", File("/data/tombstones"))
             addDir("anr", File("/data/anr"))
-            addDir(
-                "crash_shell",
-                File("/data/data/${BuildConfig.MANAGER_INJECTED_PKG_NAME}/cache/crash"))
-            addDir(
-                "crash_manager",
-                File("/data/data/${BuildConfig.DEFAULT_MANAGER_PACKAGE_NAME}/cache/crash"))
+            managerUserIds().forEach { id ->
+              val suffix = if (id == 0) "" else "_$id"
+              addDir(
+                  "crash_shell$suffix",
+                  File("/data/user/$id/${BuildConfig.MANAGER_INJECTED_PKG_NAME}/cache/crash"))
+              addDir(
+                  "crash_manager$suffix",
+                  File("/data/user/$id/${BuildConfig.DEFAULT_MANAGER_PACKAGE_NAME}/cache/crash"))
+            }
 
             // Gather system logs directly via shell
             addProcOutput("full.log", "logcat", "-b", "all", "-d")

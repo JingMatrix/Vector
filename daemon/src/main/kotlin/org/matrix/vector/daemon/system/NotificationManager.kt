@@ -15,6 +15,7 @@ import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import io.github.libxposed.service.IXposedScopeCallback
@@ -68,7 +69,7 @@ object NotificationManager {
   private val opPkg =
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "android" else "com.android.settings"
 
-  private fun createChannels() {
+  private fun createChannels(userId: Int) {
     val context = FakeContext()
     val list =
         listOf(
@@ -87,11 +88,41 @@ object NotificationManager {
                     context.getString(R.string.scope_channel_name),
                     android.app.NotificationManager.IMPORTANCE_HIGH)
                 .apply { setShowBadge(false) })
-    runCatching {
-          nm?.createNotificationChannelsForPackage(
-              "android", 1000, android.content.pm.ParceledListSlice(list))
-        }
-        .onFailure { Log.e(TAG, "Failed to create notification channels", it) }
+    // The platform looks a channel up under the caller's own uid when that is system, and under
+    // this user's copy of "android" when it is root. The daemon can be either: binder reports the
+    // calling thread's euid from Linux 6.12 on, and the main thread's before that.
+    setOf(Process.SYSTEM_UID, userId * PER_USER_RANGE + Process.SYSTEM_UID).forEach { uid ->
+      runCatching {
+            nm?.createNotificationChannelsForPackage(
+                "android", uid, android.content.pm.ParceledListSlice(list))
+          }
+          .onFailure { Log.e(TAG, "Failed to create notification channels for $uid", it) }
+    }
+  }
+
+  /** Posts to [userId], unless that is someone the manager would not open for. */
+  private fun enqueue(tag: String?, id: Int, notif: Notification, userId: Int = personUserId()) {
+    if (!isManagerUser(userId)) {
+      Log.i(TAG, "Not posting notification $tag: user $userId is not an admin")
+      return
+    }
+    val service = checkNotNull(nm) { "the notification manager is not available" }
+    createChannels(userId)
+    service.enqueueNotificationWithTag("android", opPkg, tag, id, notif, userId)
+  }
+
+  /** Cancels wherever it may have been posted, which need not be the user in front by now. */
+  private fun cancel(tag: String?, id: Int) {
+    managerUserIds().forEach { userId ->
+      runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+              nm?.cancelNotificationWithTag("android", "android", tag, id, userId)
+            } else {
+              nm?.cancelNotificationWithTag("android", tag, id, userId)
+            }
+          }
+          .onFailure { Log.e(TAG, "Failed to cancel notification $tag for user $userId", it) }
+    }
   }
 
   private fun getBitmap(id: Int): Bitmap {
@@ -116,6 +147,7 @@ object NotificationManager {
     return Icon.createWithBitmap(getBitmap(R.drawable.ic_statue_monochrome))
   }
 
+  @Synchronized
   fun notifyStatusNotification() {
     val context = FakeContext()
     val intent = Intent(openManagerAction).apply { setPackage("android") }
@@ -134,20 +166,20 @@ object NotificationManager {
             .build()
             .apply { extras.putString("android.substName", BuildConfig.FRAMEWORK_NAME) }
 
-    createChannels()
-    runCatching {
-      nm?.enqueueNotificationWithTag("android", opPkg, null, STATUS_NOTIF_ID, notif, 0)
-    }
+    runCatching { enqueue(null, STATUS_NOTIF_ID, notif) }
+        .onFailure { Log.e(TAG, "Failed to post the status notification", it) }
   }
 
-  fun cancelStatusNotification() {
-    runCatching {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        nm?.cancelNotificationWithTag("android", "android", null, STATUS_NOTIF_ID, 0)
-      } else {
-        nm?.cancelNotificationWithTag("android", null, STATUS_NOTIF_ID, 0)
-      }
-    }
+  @Synchronized fun cancelStatusNotification() = cancel(null, STATUS_NOTIF_ID)
+
+  /**
+   * Takes the status notification to the user now in front. In one step, or a post that read the
+   * previous user just before the switch would land after the cancel and stay there.
+   */
+  @Synchronized
+  fun moveStatusNotification() {
+    cancelStatusNotification()
+    notifyStatusNotification()
   }
 
   /**
@@ -169,17 +201,7 @@ object NotificationManager {
       "$modulePkg:$moduleUserId:${scopePkgs.joinToString(",")}"
 
   /** Cancels what we posted under [tag]; the id is derived from it exactly as it is on enqueue. */
-  private fun cancelByTag(tag: String) {
-    runCatching {
-          val notifId = tag.hashCode()
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            nm?.cancelNotificationWithTag("android", "android", tag, notifId, 0)
-          } else {
-            nm?.cancelNotificationWithTag("android", tag, notifId, 0)
-          }
-        }
-        .onFailure { Log.e(TAG, "Failed to cancel notification $tag", it) }
-  }
+  private fun cancelByTag(tag: String) = cancel(tag, tag.hashCode())
 
   /**
    * Takes down the prompt for one (module, user, requested set) once it has been answered.
@@ -242,8 +264,8 @@ object NotificationManager {
   private object OutstandingScopeRequests {
     private const val MAX_ENTRIES = 512
 
-    /** One live question, and when it was asked; see [countOf] for what the time is for. */
-    private class Open(val callback: IXposedScopeCallback, val postedAt: Long)
+    /** One live question, whom it was put to, and when; see [countOf] for what the time is for. */
+    private class Open(val callback: IXposedScopeCallback, val userId: Int, val postedAt: Long)
 
     private val open = LinkedHashMap<String, Open>()
 
@@ -277,7 +299,7 @@ object NotificationManager {
      *   is already holding [MAX_OPEN_SCOPE_REQUESTS_PER_MODULE] unanswered prompts.
      */
     @Synchronized
-    fun post(tag: String, callback: IXposedScopeCallback): List<Abandoned>? {
+    fun post(tag: String, callback: IXposedScopeCallback, userId: Int): List<Abandoned>? {
       // Re-posting under a tag replaces what was there: a prompt going up is unanswered by
       // definition, whatever became of the last one that asked the same thing. The one it replaces
       // is dropped without an answer on purpose — it is the same question, of the same module,
@@ -287,10 +309,10 @@ object NotificationManager {
       val replaced = open.remove(tag) != null
       // A package name cannot contain a ':', so the first segment of the tag is the module the
       // ceiling belongs to. Per module rather than per (module, user), because all of these are
-      // enqueued into the same shade whichever user the module runs as.
+      // put to the same person whichever user the module runs as.
       val modulePkg = tag.substringBefore(':')
       if (!replaced && countOf(modulePkg) >= MAX_OPEN_SCOPE_REQUESTS_PER_MODULE) return null
-      open[tag] = Open(callback, SystemClock.elapsedRealtime())
+      open[tag] = Open(callback, userId, SystemClock.elapsedRealtime())
       val abandoned = mutableListOf<Abandoned>()
       while (open.size > MAX_ENTRIES) {
         val oldest = open.keys.first()
@@ -301,6 +323,16 @@ object NotificationManager {
 
     /** Takes the right to answer one prompt; null when something already has. */
     @Synchronized fun claim(tag: String): IXposedScopeCallback? = open.remove(tag)?.callback
+
+    /** Takes every prompt that was put to someone other than [userId]. */
+    @Synchronized
+    fun claimAllExceptOf(userId: Int): List<Abandoned> {
+      val others = open.filterValues { it.userId != userId }
+      return others.map { (tag, entry) ->
+        open.remove(tag)
+        Abandoned(tag, entry.callback)
+      }
+    }
 
     /** Takes every prompt [modulePkg] still has up, in one go, so nothing can answer them after. */
     @Synchronized
@@ -371,18 +403,37 @@ object NotificationManager {
         .onFailure { Log.w(TAG, "Could not tell ${dropped.tag} that its request was dropped", it) }
   }
 
+  /**
+   * Gives up the prompts put to a user who is no longer in front. The platform takes a user's
+   * notifications down when that user is stopped and fires no delete intent for them, so a module
+   * would otherwise never hear back. Told now, it can ask again whoever is there.
+   */
+  fun abandonScopeRequestsLeftBehind() {
+    OutstandingScopeRequests.claimAllExceptOf(personUserId()).forEach {
+      abandonScopeRequest(it, "Scope request dropped: the user it was shown to is not in front")
+    }
+  }
+
   fun requestModuleScope(
       modulePkg: String,
       moduleUserId: Int,
       scopePkgs: List<String>,
       callback: IXposedScopeCallback
   ) {
+    val userId = personUserId()
+    if (!isManagerUser(userId)) {
+      // Refused rather than held for an admin, who may not come back within the hour.
+      Log.w(TAG, "Refusing the scope request of $modulePkg: user $userId is not an admin")
+      runCatching { callback.onScopeRequestFailed("The user in front is not an admin") }
+          .onFailure { Log.w(TAG, "Could not tell $modulePkg its request was refused", it) }
+      return
+    }
     val tag = scopeTag(modulePkg, moduleUserId, scopePkgs)
     // Registered before the notification is built, let alone posted: the buttons are live from the
     // moment the platform accepts it, and a prompt the receiver does not know about is one whose
     // answer it drops. Registering is also what enforces the ceiling, so there is no point
     // rendering an icon for a prompt that is not going up.
-    val abandoned = OutstandingScopeRequests.post(tag, callback)
+    val abandoned = OutstandingScopeRequests.post(tag, callback, userId)
     if (abandoned == null) {
       Log.w(
           TAG,
@@ -485,12 +536,8 @@ object NotificationManager {
             .build()
             .apply { extras.putString("android.substName", BuildConfig.FRAMEWORK_NAME) }
 
-    createChannels()
     val enqueued =
-        runCatching {
-              val service = checkNotNull(nm) { "the notification manager is not available" }
-              service.enqueueNotificationWithTag("android", opPkg, tag, tag.hashCode(), notif, 0)
-            }
+        runCatching { enqueue(tag, tag.hashCode(), notif, userId) }
             .onFailure { Log.e(TAG, "Failed to post the scope prompt $tag", it) }
             .isSuccess
     if (!enqueued) {
@@ -534,25 +581,26 @@ object NotificationManager {
 
     // Which user the link opens, which is not necessarily the one whose update raised this.
     //
-    // Every notice this function posts is enqueued for user 0 — see the call at the end — so the
-    // reader tapping one is standing in user 0 whichever user's PACKAGE_REPLACED fired it. A link
-    // naming a secondary user therefore lands them somewhere they cannot see: a module installed
-    // in a private space as well as the main user raised two of these, the tag is the package
-    // alone so the second overwrote the first, and the survivor pointed into a profile that is
-    // locked more often than not. The scope editor then listed that profile's apps, which for a
-    // locked private space is nothing at all, and blamed a filter nobody had set.
+    // Every notice this function posts is enqueued for [personUserId], so the reader tapping one is
+    // standing in that user whichever user's PACKAGE_REPLACED fired it. A link naming another user
+    // therefore lands them somewhere they cannot see: a module installed in a private space as well
+    // as the main user raised two of these, the tag is the package alone so the second overwrote
+    // the first, and the survivor pointed into a profile that is locked more often than not. The
+    // scope editor then listed that profile's apps, which for a locked private space is nothing at
+    // all, and blamed a filter nobody had set.
     //
-    // Preferring user 0 gives up nothing, because this id does not choose a configuration. A
+    // Preferring that user gives up nothing, because this id does not choose a configuration. A
     // module is one package and one APK for the whole device with one scope set and one enabled
     // flag; what the id selects is only which user's apps are offered as targets. So the same
     // rule applies to the "not activated yet" half, where the act waiting to be done — turning
     // the module on — is likewise device-wide.
     //
-    // The triggering user is kept when the module is not in user 0 at all, which is a module
-    // that lives only in a secondary profile. There is no better answer for that one, and the
+    // The triggering user is kept when the module is not in that user at all, which is a module
+    // that lives only in another profile. There is no better answer for that one, and the
     // notice is at least still about somewhere the module exists.
+    val readerId = personUserId()
     val linkUserId =
-        if (packageManager?.isPackageAvailable(modulePackageName, 0, true) == true) 0
+        if (packageManager?.isPackageAvailable(modulePackageName, readerId, true) == true) readerId
         else moduleUserId
 
     val intent =
@@ -580,7 +628,6 @@ object NotificationManager {
             .build()
             .apply { extras.putString("android.substName", BuildConfig.FRAMEWORK_NAME) }
 
-    createChannels()
     // The two notices this function posts are told apart, because only one of them can be made
     // wrong by something the user does later: "not activated yet" stops being true the moment the
     // module is activated, and [cancelModuleUpdated] takes it down from there; "force stop the apps
@@ -598,8 +645,7 @@ object NotificationManager {
     // what [linkUserId] above is for — the tag stays user-free and the destination stops depending
     // on the order two broadcasts arrived in.
     val tag = if (enabled) modulePackageName else notActivatedTag(modulePackageName)
-    runCatching {
-      nm?.enqueueNotificationWithTag("android", opPkg, tag, tag.hashCode(), notif, 0)
-    }
+    runCatching { enqueue(tag, tag.hashCode(), notif) }
+        .onFailure { Log.e(TAG, "Failed to post the notice for $modulePackageName", it) }
   }
 }

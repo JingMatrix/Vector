@@ -11,6 +11,7 @@ import org.matrix.vector.daemon.CliResponse
 import org.matrix.vector.daemon.data.ConfigCache
 import org.matrix.vector.daemon.data.ModuleDatabase
 import org.matrix.vector.daemon.data.PreferenceStore
+import org.matrix.vector.daemon.system.personUserId
 
 object CliHandler {
 
@@ -99,6 +100,13 @@ object CliHandler {
     }
   }
 
+  /** Reads `pkg/user_id`. Without a user it is the person's own, and the framework is user 0's. */
+  private fun parseTarget(app: String): Pair<String, Int> {
+    val parts = app.split("/")
+    val user = parts.getOrNull(1)?.toIntOrNull()
+    return parts[0] to (user ?: if (parts[0] == "system") 0 else personUserId())
+  }
+
   private fun handleScope(request: CliRequest): Any {
     if (request.targets.isEmpty()) throw IllegalArgumentException("Module package name required.")
     val modulePkg = request.targets[0]
@@ -129,9 +137,7 @@ object CliHandler {
         val scope = ModuleDatabase.getModuleScope(modulePkg) ?: mutableListOf()
 
         apps.forEach { appStr ->
-          val parts = appStr.split("/")
-          val pkg = parts[0]
-          val user = parts.getOrNull(1)?.toIntOrNull() ?: 0
+          val (pkg, user) = parseTarget(appStr)
           if (scope.none { it.packageName == pkg && it.userId == user }) {
             scope.add(
                 ScopeEntry().apply {
@@ -149,9 +155,7 @@ object CliHandler {
         rejectBeyondStaticScope(apps)
         val scope = mutableListOf<ScopeEntry>()
         apps.forEach { appStr ->
-          val parts = appStr.split("/")
-          val pkg = parts[0]
-          val user = parts.getOrNull(1)?.toIntOrNull() ?: 0
+          val (pkg, user) = parseTarget(appStr)
           scope.add(
               ScopeEntry().apply {
                 packageName = pkg
@@ -165,9 +169,7 @@ object CliHandler {
         if (apps.isEmpty()) throw IllegalArgumentException("No target apps provided to remove.")
         var removedCount = 0
         apps.forEach { appStr ->
-          val parts = appStr.split("/")
-          val pkg = parts[0]
-          val user = parts.getOrNull(1)?.toIntOrNull() ?: 0
+          val (pkg, user) = parseTarget(appStr)
           if (ModuleDatabase.removeModuleScope(modulePkg, pkg, user)) removedCount++
         }
         "Successfully removed $removedCount apps from $modulePkg scope."

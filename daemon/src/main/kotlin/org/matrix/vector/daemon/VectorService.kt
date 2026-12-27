@@ -106,6 +106,7 @@ object VectorService : IVectorDaemon.Stub() {
             when (intent.action) {
               Intent.ACTION_LOCKED_BOOT_COMPLETED -> dispatchBootCompleted()
               Intent.ACTION_CONFIGURATION_CHANGED -> dispatchConfigurationChanged()
+              ACTION_USER_SWITCHED -> dispatchUserSwitched()
               NotificationManager.openManagerAction -> ManagerService.openManager(intent.data)
               ACTION_SECRET_CODE -> ManagerService.openManager(intent.data)
               NotificationManager.moduleScopeAction -> dispatchModuleScope(intent)
@@ -130,7 +131,10 @@ object VectorService : IVectorDaemon.Stub() {
       }
 
   private fun registerReceivers() {
-    val configFilter = IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED)
+    val configFilter =
+        IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED).apply {
+          addAction(ACTION_USER_SWITCHED)
+        }
 
     val packageFilter =
         IntentFilter().apply {
@@ -258,6 +262,18 @@ object VectorService : IVectorDaemon.Stub() {
     }
   }
 
+  private fun dispatchUserSwitched() {
+    Log.d(TAG, "USER_SWITCHED event received.")
+
+    // Elsewhere everything stays with user 0, see [personUserId].
+    if (!isHeadlessSystemUserMode()) return
+    NotificationManager.abandonScopeRequestsLeftBehind()
+    if (bootCompleted && PreferenceStore.isStatusNotificationEnabled()) {
+      NotificationManager.moveStatusNotification()
+    }
+  }
+
+  private const val ACTION_USER_SWITCHED = "android.intent.action.USER_SWITCHED"
   private const val EXTRA_REMOVED_FOR_ALL_USERS = "android.intent.extra.REMOVED_FOR_ALL_USERS"
   private const val EXTRA_USER_HANDLE = "android.intent.extra.user_handle"
   private const val ACTION_MANAGER_NOTIFICATION =
@@ -409,7 +425,8 @@ object VectorService : IVectorDaemon.Stub() {
       // Send to both the parasitic manager and the standalone manager
       listOf(BuildConfig.MANAGER_INJECTED_PKG_NAME, BuildConfig.DEFAULT_MANAGER_PACKAGE_NAME)
           .forEach { pkg ->
-            activityManager?.broadcastIntentCompat(Intent(notifyIntent).setPackage(pkg))
+            activityManager?.broadcastIntentCompat(
+                Intent(notifyIntent).setPackage(pkg), personUserId())
           }
     }
 

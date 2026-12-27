@@ -326,7 +326,7 @@ fun managerUserIds(): List<Int> =
         userManager?.getRealUsers().orEmpty().map { it.id }.sorted().ifEmpty { listOf(0) }
     else listOf(0)
 
-fun IActivityManager.broadcastIntentCompat(intent: Intent) {
+fun IActivityManager.broadcastIntentCompat(intent: Intent, userId: Int) {
   val appThread = SystemContext.appThread
   runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -346,13 +346,26 @@ fun IActivityManager.broadcastIntentCompat(intent: Intent) {
               null,
               true,
               false,
-              0)
+              userId)
         } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R) {
           broadcastIntentWithFeature(
-              appThread, null, intent, null, null, 0, null, null, null, -1, null, true, false, 0)
+              appThread,
+              null,
+              intent,
+              null,
+              null,
+              0,
+              null,
+              null,
+              null,
+              -1,
+              null,
+              true,
+              false,
+              userId)
         } else {
           broadcastIntent(
-              appThread, intent, null, null, 0, null, null, null, -1, null, true, false, 0)
+              appThread, intent, null, null, 0, null, null, null, -1, null, true, false, userId)
         }
       }
       .onFailure { Log.e(TAG, "broadcastIntent failed", it) }
