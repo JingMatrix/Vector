@@ -57,6 +57,11 @@ fun IPackageManager.getPackageInfoCompat(
 ): PackageInfo? {
   return try {
     getPackageInfoCompatThrows(packageName, flags, userId)
+  } catch (e: NoSuchMethodError) {
+    // An Error, so the catch below never saw it: a hidden-API overload this build expects but the
+    // device lacks. Every caller already treats null as "no answer" and asks again another way.
+    Log.e(TAG, "getPackageInfoCompat: no such overload on API ${Build.VERSION.SDK_INT}", e)
+    null
   } catch (e: Exception) {
     null
   }
