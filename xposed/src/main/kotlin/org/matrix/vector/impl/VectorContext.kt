@@ -188,14 +188,19 @@ class VectorContext(
      * whose code the request was made from.
      */
     override fun log(priority: Int, tag: String?, msg: String, tr: Throwable?) {
-        val finalTag = tag ?: "VectorContext"
-        val prefix = if (packageName.isNotEmpty()) "$packageName: " else ""
+        // Always log under VectorContext: the daemon's logcat reader only routes a fixed
+        // whitelist of tags (kModuleTags in logcat.cpp) to the modules log, so a module that
+        // passed its own tag had its lines silently dropped from that log. Keep the caller's
+        // tag as a prefix of the message instead, so no information is lost.
+        val callerTag = tag?.trim()?.takeIf { it.isNotEmpty() && it != TAG }
         val fullMsg = buildString {
-            append(prefix).append(msg)
+            if (packageName.isNotEmpty()) append(packageName).append(": ")
+            if (callerTag != null) append('[').append(callerTag).append("] ")
+            append(msg)
             if (tr != null) {
                 append("\n").append(Log.getStackTraceString(tr))
             }
         }
-        Log.println(priority, finalTag, fullMsg)
+        Log.println(priority, TAG, fullMsg)
     }
 }
