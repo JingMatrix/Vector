@@ -566,7 +566,9 @@ class ScopeViewModel(
                 _uiState.value =
                     ScopeUiState(
                         moduleName =
-                            info?.loadLabel(packageManager)?.toString() ?: modulePackageName,
+                            info?.nonLocalizedLabel?.toString()?.takeIf { it.isNotBlank() }
+                                ?: runCatching { info?.loadLabel(packageManager)?.toString() }.getOrNull()
+                                ?: modulePackageName,
                         isEnabled = modulePackageName in moduleRepository.enabledModulesState.value,
                         includeNewApps =
                             daemonClient

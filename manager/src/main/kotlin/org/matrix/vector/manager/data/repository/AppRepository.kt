@@ -13,7 +13,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.matrix.vector.manager.data.model.AppInfo
 import org.matrix.vector.manager.data.model.ModuleDetectionCache
-import org.matrix.vector.manager.data.model.versionCodeCompat
+import org.matrix.vector.ipc.PackageBrief
 import org.matrix.vector.manager.ipc.DaemonClient
 import org.matrix.vector.manager.logW
 import org.matrix.vector.ui.module.MATCH_ANY_USER
@@ -141,9 +141,42 @@ class AppRepository(
                 MATCH_ANY_USER
 
         val result = daemonClient.getInstalledPackagesFromAllUsers(flags, filterNoProcess = false)
-        val packages = result.getOrElse { return result }
+        val briefs = result.getOrElse { return Result.failure(it) }
+        val packages = briefs.mapNotNull { it.toPackageInfo() }
         if (generation.get() == startedAt) cachedModuleScan = packages
         return Result.success(packages)
+    }
+
+    private fun ApplicationInfo.setField(name: String, value: Any?) {
+        runCatching {
+            var cls: Class<*>? = ApplicationInfo::class.java
+            while (cls != null) {
+                try {
+                    val f = cls.getDeclaredField(name)
+                    f.isAccessible = true
+                    f.set(this, value)
+                    return
+                } catch (_: NoSuchFieldException) {
+                    cls = cls.superclass
+                }
+            }
+            throw NoSuchFieldException("No field $name in ApplicationInfo hierarchy")
+        }.onFailure { logW("appinfo: field $name not set", it) }
+    }
+
+    private fun PackageBrief.toPackageInfo(): PackageInfo? {
+        val app =
+            runCatching { packageManager.getApplicationInfo(packageName, 0) }
+                .getOrNull()
+                ?: return null
+        return PackageInfo().apply {
+            this.packageName = this@toPackageInfo.packageName
+            versionCode = this@toPackageInfo.versionCode.toInt()
+            versionName = this@toPackageInfo.versionName
+            lastUpdateTime = this@toPackageInfo.lastUpdateTime
+            firstInstallTime = this@toPackageInfo.firstInstallTime
+            applicationInfo = app
+        }
     }
 
     suspend fun getInstalledApps(): List<AppInfo> {
@@ -181,29 +214,39 @@ class AppRepository(
         val PER_USER_RANGE = 100000
 
         val appList =
-            packages.mapNotNull { pkg ->
-                val appInfo = pkg.applicationInfo ?: return@mapNotNull null
-                val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+            packages.mapNotNull { brief ->
+                val isSystem = (brief.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                 // FLAG_IS_GAME was replaced by the category in API 26 and is deprecated, but an
                 // app built before that still ships it and sets no category, so both are read.
                 @Suppress("DEPRECATION")
                 val isGame =
-                    appInfo.category == ApplicationInfo.CATEGORY_GAME ||
-                        (appInfo.flags and ApplicationInfo.FLAG_IS_GAME) != 0
+                    brief.category == ApplicationInfo.CATEGORY_GAME ||
+                        (brief.flags and ApplicationInfo.FLAG_IS_GAME) != 0
 
-                val userId = appInfo.uid / PER_USER_RANGE
+                val userId = brief.uid / PER_USER_RANGE
+
+                val appInfo =
+                    runCatching { packageManager.getApplicationInfo(brief.packageName, 0) }
+                        .getOrNull()
+                        ?: return@mapNotNull null
+
+                val resolvedName =
+                    runCatching { packageManager.getApplicationLabel(appInfo).toString() }
+                        .getOrNull()
+                        ?.takeIf { it.isNotBlank() }
+                        ?: brief.packageName
 
                 AppInfo(
-                    packageName = pkg.packageName,
+                    packageName = brief.packageName,
                     userId = userId,
-                    appName = appInfo.loadLabel(packageManager).toString(),
+                    appName = resolvedName,
                     isSystemApp = isSystem,
                     isGame = isGame,
                     isSelectedInScope = false, // To be merged later in the ViewModel
                     isRecommended = false,
-                    lastUpdateTime = pkg.lastUpdateTime,
-                    firstInstallTime = pkg.firstInstallTime,
-                    versionCode = pkg.versionCodeCompat,
+                    lastUpdateTime = brief.lastUpdateTime,
+                    firstInstallTime = brief.firstInstallTime,
+                    versionCode = brief.versionCode,
                     applicationInfo = appInfo,
                 )
             }

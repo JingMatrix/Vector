@@ -2,6 +2,8 @@ package org.matrix.vector.ipc;
 
 import rikka.parcelablelist.ParcelableListSlice;
 
+import org.matrix.vector.ipc.PackageBrief;
+
 import org.matrix.vector.ipc.DeviceUser;
 import org.matrix.vector.ipc.IFrameworkInstallReceiver;
 import org.matrix.vector.ipc.ModuleLoadFailure;
@@ -544,7 +546,7 @@ interface IManagerService {
      *                        into and are only noise in a picker - at the cost of a second
      *                        package-manager query per package
      */
-    ParcelableListSlice<PackageInfo> getInstalledPackagesFromAllUsers(int flags, boolean filterNoProcess);
+    ParcelableListSlice<PackageBrief> getInstalledPackagesFromAllUsers(int flags, boolean filterNoProcess);
 
     /**
      * Resolves an intent against one user's activities.

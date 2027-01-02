@@ -532,6 +532,7 @@ class ModulesViewModel(
         val allModules =
             packages.mapNotNull { pkg ->
                 val appInfo = pkg.applicationInfo ?: return@mapNotNull null
+                val pkgName = pkg.packageName ?: appInfo.packageName ?: return@mapNotNull null
                 val manifest =
                     detection.inspect(
                         appInfo,
@@ -544,7 +545,11 @@ class ModulesViewModel(
                 InstalledModule(
                     packageName = pkg.packageName,
                     userId = appInfo.uid / PER_USER_RANGE,
-                    appName = appInfo.loadLabel(packageManager).toString(),
+                    appName =
+                        appInfo.nonLocalizedLabel?.toString()?.takeIf { it.isNotBlank() }
+                            ?: runCatching { appInfo.loadLabel(packageManager).toString() }
+                                .getOrNull()
+                            ?: pkg.packageName,
                     versionName = pkg.versionName ?: "",
                     versionCode = pkg.versionCodeCompat,
                     description = manifest.description,

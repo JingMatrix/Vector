@@ -184,17 +184,19 @@ fun IPackageManager.queryIntentActivitiesCompat(
 
 /** Cached method reference to avoid repeated reflection lookups in loops. */
 private val getInstalledPackagesMethod: Method? by lazy {
+  val candidates =
+      android.content.pm.IPackageManager::class
+          .java
+          .declaredMethods
+          .filter { it.name == "getInstalledPackages" && it.parameterTypes.size == 2 }
   val isLongFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-  android.content.pm.IPackageManager::class
-      .java
-      .declaredMethods
-      .find {
-        it.name == "getInstalledPackages" &&
-            it.parameterTypes.size == 2 &&
-            it.parameterTypes[0] ==
-                (if (isLongFlags) Long::class.javaPrimitiveType else Int::class.javaPrimitiveType)
+  val preferred =
+      candidates.firstOrNull {
+        it.parameterTypes[0] ==
+            (if (isLongFlags) Long::class.javaPrimitiveType else Int::class.javaPrimitiveType) &&
+            it.parameterTypes[1] == Int::class.javaPrimitiveType
       }
-      ?.apply { isAccessible = true }
+  (preferred ?: candidates.firstOrNull())?.apply { isAccessible = true }
 }
 
 /**
@@ -209,8 +211,11 @@ private fun IPackageManager.getInstalledPackagesReflect(
 ): List<PackageInfo>? {
   val method = getInstalledPackagesMethod ?: return null
   return runCatching {
-        val result = method.invoke(this, flags, userId)
-        @Suppress("UNCHECKED_CAST") (result as? ParceledListSlice<PackageInfo>)?.list
+        val result = method.invoke(this, flags, userId) ?: return null
+        @Suppress("UNCHECKED_CAST")
+        runCatching { result.javaClass.getMethod("getList").invoke(result) as? List<PackageInfo> }
+            .getOrNull()
+            ?: (result as? ParceledListSlice<PackageInfo>)?.list
       }
       .onFailure { Log.e(TAG, "Reflection call failed", it.cause ?: it) }
       .getOrNull()

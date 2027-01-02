@@ -29,6 +29,7 @@ import org.matrix.vector.ipc.DeviceUser
 import org.matrix.vector.ipc.IFrameworkInstallReceiver
 import org.matrix.vector.ipc.IManagerService
 import org.matrix.vector.ipc.ModuleLoadFailure
+import org.matrix.vector.ipc.PackageBrief
 import org.matrix.vector.ipc.ScopeEntry
 import org.matrix.vector.daemon.BuildConfig
 import org.matrix.vector.daemon.VectorDaemon
@@ -246,10 +247,38 @@ object ManagerService : IManagerService.Stub() {
   override fun getInstalledPackagesFromAllUsers(
       flags: Int,
       filterNoProcess: Boolean
-  ): ParcelableListSlice<PackageInfo> {
-    return ParcelableListSlice(
-        packageManager?.getInstalledPackagesFromAllUsers(flags, filterNoProcess) ?: emptyList())
+  ): ParcelableListSlice<PackageBrief> {
+    val raw = packageManager?.getInstalledPackagesFromAllUsers(flags, filterNoProcess) ?: emptyList()
+    return ParcelableListSlice(raw.map { it.toBrief() })
   }
+
+  private fun PackageInfo.toBrief(): PackageBrief =
+      PackageBrief().apply {
+        packageName = this@toBrief.packageName
+        val app = applicationInfo
+        uid = app?.uid ?: 0
+        flags = app?.flags ?: 0
+        category = app?.category ?: 0
+        sourceDir = app?.sourceDir ?: ""
+        splitSourceDirs = app?.splitSourceDirs?.toList()
+        label =
+            runCatching {
+              app?.let {
+                val pm = systemPackageManager()
+                pm?.getApplicationLabel(it)?.toString()
+              }
+            }
+                .getOrNull() ?: ""
+        versionCode = this@toBrief.longVersionCode
+        versionName = this@toBrief.versionName
+        lastUpdateTime = this@toBrief.lastUpdateTime
+        firstInstallTime = this@toBrief.firstInstallTime
+      }
+
+  private fun systemPackageManager(): PackageManager? =
+      runCatching {
+        android.app.ActivityThread.currentActivityThread()?.systemContext?.packageManager
+      }.getOrNull()
 
   override fun getEnabledModules() = ModuleDatabase.enabledModules().toList()
 
