@@ -411,4 +411,24 @@
     <string name="action_install_other_user_prompt_app">このアプリをインストールするユーザーを選択してください。</string>
     <string name="action_installed_other_user">%1$s にインストールしました。</string>
     <string name="action_install_other_user_failed">%1$s にインストールできませんでした。</string>
+    <string name="module_updated_notification">モジュール更新通知</string>
+    <string name="module_updated_notification_summary">モジュールが更新されたとき、またはインストール直後のモジュールがまだ有効化されていないときに通知領域へ表示します。</string>
+    <string name="settings_splash">起動アニメーション</string>
+    <string name="settings_splash_summary">Vector の起動中に Winged Victory を表示します。オフ: デーモンが応答するとすぐにアプリが表示されます。</string>
+    <string name="appearance_motion">ページアニメーション</string>
+    <string name="appearance_motion_off">オフ</string>
+    <string name="appearance_motion_fast">速い</string>
+    <string name="appearance_motion_default">既定</string>
+    <string name="appearance_motion_slow">遅い</string>
+    <string name="modules_update_check">モジュールの更新を確認</string>
+    <string name="modules_update_check_summary">オフ: ストアに対するバージョン確認も、モジュール上の更新バッジも行いません。</string>
+    <string name="action_update_check_disabled">更新確認はオフです</string>
+    <string name="action_update_check_disabled_summary">このモジュールが古いかどうかを確認するには、モジュールのフィルターメニューでオンにしてください。</string>
+    <string name="appearance_motion_system">システム</string>
+    <string name="appearance_motion_custom">カスタム</string>
+    <string name="animation_window_scale">ウィンドウ アニメーション スケール</string>
+    <string name="animation_transition_scale">トランジション アニメーション スケール</string>
+    <string name="animation_animator_scale">アニメーター再生時間スケール</string>
+    <string name="restrict_launch_sources">root マネージャーのみが Vector を開けます</string>
+    <string name="restrict_launch_sources_summary">通知のタップ、ダイヤルコード、ホーム画面のショートカット、インストール済みコピーを無効にします。root マネージャーのアクションボタンは引き続き機能します。</string>
 </resources>

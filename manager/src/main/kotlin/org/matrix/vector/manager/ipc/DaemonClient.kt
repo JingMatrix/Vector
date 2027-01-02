@@ -2,6 +2,8 @@ package org.matrix.vector.manager.ipc
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.matrix.vector.ipc.IFrameworkInstallReceiver
 import android.content.Intent
@@ -9,6 +11,7 @@ import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import org.matrix.vector.ipc.IManagerService
+import org.matrix.vector.ipc.PackageBrief
 import org.matrix.vector.manager.logE
 import org.matrix.vector.manager.logW
 
@@ -179,11 +182,15 @@ class DaemonClient(private val serviceState: StateFlow<IManagerService?>) {
 
     suspend fun getFrameworkVersionCode(): Result<Long> = runIpc { it.frameworkVersionCode }
 
+    private val packageReadLock = Mutex()
+
     suspend fun getInstalledPackagesFromAllUsers(
         flags: Int,
         filterNoProcess: Boolean,
-    ): Result<List<android.content.pm.PackageInfo>> = runIpc { it.getInstalledPackagesFromAllUsers(flags, filterNoProcess).list
-    }
+    ): Result<List<PackageBrief>> =
+        packageReadLock.withLock {
+            runIpc { it.getInstalledPackagesFromAllUsers(flags, filterNoProcess).list }
+        }
 
     suspend fun setModuleScope(
         packageName: String,
@@ -213,6 +220,22 @@ class DaemonClient(private val serviceState: StateFlow<IManagerService?>) {
 
     suspend fun setStatusNotificationEnabled(enabled: Boolean): Result<Unit> = runIpc {
         it.setStatusNotificationEnabled(enabled)
+    }
+
+    suspend fun isModuleUpdatedNotificationEnabled(): Result<Boolean> = runIpc {
+        it.isModuleUpdatedNotificationEnabled
+    }
+
+    suspend fun setModuleUpdatedNotificationEnabled(enabled: Boolean): Result<Unit> = runIpc {
+        it.setModuleUpdatedNotificationEnabled(enabled)
+    }
+
+    suspend fun isRestrictLaunchSources(): Result<Boolean> = runIpc {
+        it.isRestrictLaunchSources
+    }
+
+    suspend fun setRestrictLaunchSources(enabled: Boolean): Result<Unit> = runIpc {
+        it.setRestrictLaunchSources(enabled)
     }
 
     suspend fun isVerboseLogEnabled(): Result<Boolean> = runIpc { it.isVerboseLogEnabled }

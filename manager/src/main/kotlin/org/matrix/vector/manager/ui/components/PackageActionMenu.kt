@@ -94,6 +94,7 @@ import org.matrix.vector.manager.ui.screens.modules.ScopeViewModel
 import org.matrix.vector.manager.ui.screens.modules.ScopeViewModel.Companion.SYSTEM_FRAMEWORK_PACKAGE
 import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.ui.theme.Mono
+import org.matrix.vector.manager.ui.components.FrameworkIcon
 
 /**
  * The actions the long-press sheet can offer, named so an order can outlive them.
@@ -347,7 +348,11 @@ LocalizedOverlay {
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(applicationInfo = applicationInfo, contentDescription = null, size = 44.dp)
+            if (isSystemFramework) {
+                FrameworkIcon(size = 44.dp)
+            } else {
+                AppIcon(applicationInfo = applicationInfo, contentDescription = null, size = 44.dp)
+            }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -759,6 +764,19 @@ private fun ModuleUpdateSection(
     val muted by settings.mutedUpdates.collectAsStateWithLifecycle()
     val channelPreference by settings.updateChannel.collectAsStateWithLifecycle()
     val queue by ServiceLocator.moduleUpdates.state.collectAsStateWithLifecycle()
+
+    val checksEnabled by settings.moduleUpdateCheck.collectAsStateWithLifecycle()
+    if (!checksEnabled) {
+        ActionDrawerItem(
+            icon = Icons.Rounded.CloudOff,
+            title = stringResource(R.string.action_update_check_disabled),
+            subtitle = stringResource(R.string.action_update_check_disabled_summary),
+            onClick = null,
+        )
+        HorizontalDivider(Modifier.padding(horizontal = 24.dp))
+        Spacer(Modifier.height(4.dp))
+        return
+    }
 
     val entry = entries[packageName]
     if (entry == null) {

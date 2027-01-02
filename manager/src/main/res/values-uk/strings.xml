@@ -474,4 +474,24 @@
     <string name="action_install_other_user_prompt_app">Виберіть користувача, для якого встановити застосунок.</string>
     <string name="action_installed_other_user">Встановлено для %1$s.</string>
     <string name="action_install_other_user_failed">Не вдалося встановити для %1$s.</string>
+    <string name="module_updated_notification">Сповіщення про оновлення модуля</string>
+    <string name="module_updated_notification_summary">Сповіщення в шторці, коли модуль оновлено або щойно встановлений модуль ще не активовано.</string>
+    <string name="settings_splash">Анімація запуску</string>
+    <string name="settings_splash_summary">Показувати Крилату Перемогу під час запуску Vector. Вимк.: застосунок з’являється щойно демон відповів.</string>
+    <string name="appearance_motion">Анімації сторінок</string>
+    <string name="appearance_motion_off">Вимк.</string>
+    <string name="appearance_motion_fast">Швидкі</string>
+    <string name="appearance_motion_default">За замовчуванням</string>
+    <string name="appearance_motion_slow">Повільні</string>
+    <string name="modules_update_check">Перевіряти оновлення модулів</string>
+    <string name="modules_update_check_summary">Вимк.: перевірки версій у магазині немає, значок оновлення не з’являється на жодному модулі.</string>
+    <string name="action_update_check_disabled">Перевірки оновлень вимкнено</string>
+    <string name="action_update_check_disabled_summary">Увімкніть їх у меню фільтрів на екрані «Модулі», щоб дізнатися, чи цей модуль застарілий.</string>
+    <string name="appearance_motion_system">Системні</string>
+    <string name="appearance_motion_custom">Власні</string>
+    <string name="animation_window_scale">Масштаб анімації вікон</string>
+    <string name="animation_transition_scale">Масштаб анімації переходів</string>
+    <string name="animation_animator_scale">Масштаб тривалості аніматора</string>
+    <string name="restrict_launch_sources">Відкривати Vector може лише root-менеджер</string>
+    <string name="restrict_launch_sources_summary">Вимикає натискання на сповіщення, код у наборі номера, ярлики на головному екрані та встановлену копію. Кнопка дії в root-менеджері продовжує працювати.</string>
 </resources>

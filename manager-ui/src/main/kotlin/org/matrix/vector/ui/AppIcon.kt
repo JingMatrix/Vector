@@ -53,7 +53,7 @@ object AppIconCache {
      * colliding with the installed copy of the same package.
      */
     fun keyFor(info: ApplicationInfo, sizePx: Int): String =
-        "${info.packageName}:${info.uid}:$sizePx"
+        "${info.packageName ?: ""}:${info.uid}:$sizePx"
 
     suspend fun load(
         info: ApplicationInfo,
@@ -78,7 +78,9 @@ object AppIconCache {
         }
         val bitmap =
             runCatching {
-                    val drawable = info.loadIcon(packageManager)
+                    val drawable =
+                        runCatching { info.loadIcon(packageManager) }.getOrNull()
+                            ?: packageManager.getApplicationIcon(info.packageName)
                     val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
                     val canvas = Canvas(bmp)
                     drawable.setBounds(0, 0, sizePx, sizePx)

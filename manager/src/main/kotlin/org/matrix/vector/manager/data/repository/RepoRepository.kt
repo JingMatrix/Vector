@@ -4,7 +4,6 @@ import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
-import org.matrix.vector.manager.data.model.versionCodeCompat
 import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.manager.ipc.DaemonClient
 import org.matrix.vector.manager.logI
@@ -55,13 +54,13 @@ private suspend fun DaemonClient.installedVersions(): Map<String, RepoVersion>? 
             .onFailure { e -> logW("store: installed versions unavailable", e) }
             .getOrNull() ?: return null
     val versions = HashMap<String, RepoVersion>(packages.size)
-    for (info in packages) {
-        val version = RepoVersion(info.versionCodeCompat, info.versionName.orEmpty())
+    for (brief in packages) {
+        val version = RepoVersion(brief.versionCode, brief.versionName.orEmpty())
         // The daemon reports every user, so the same package arrives more than once. The highest
         // version wins, because that is the one an update would have to beat.
-        val known = versions[info.packageName]
+        val known = versions[brief.packageName]
         if (known == null || version.versionCode > known.versionCode) {
-            versions[info.packageName] = version
+            versions[brief.packageName] = version
         }
     }
     return versions

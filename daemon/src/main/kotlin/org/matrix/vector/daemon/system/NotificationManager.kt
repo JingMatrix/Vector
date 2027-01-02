@@ -23,6 +23,7 @@ import org.matrix.vector.daemon.BuildConfig
 import org.matrix.vector.daemon.R
 import org.matrix.vector.daemon.data.FileSystem
 import org.matrix.vector.daemon.utils.FakeContext
+import org.matrix.vector.daemon.data.PreferenceStore
 
 private const val TAG = "VectorNotificationManager"
 private const val STATUS_CHANNEL_ID = "vector_status"
@@ -128,7 +129,12 @@ object NotificationManager {
             .setContentTitle(context.getString(R.string.vector_running_notification_title))
             .setContentText(context.getString(R.string.vector_running_notification_content))
             .setSmallIcon(getNotificationIcon())
-            .setContentIntent(pi)
+            .apply {
+              // The content intent is the way in through the shade. When launches are restricted
+              // to the root manager it is not installed at all, so the notification reports a
+              // status and nothing else.
+              if (!PreferenceStore.isRestrictLaunchSources()) setContentIntent(pi)
+            }
             .setVisibility(Notification.VISIBILITY_SECRET)
             .setOngoing(true)
             .build()
@@ -510,6 +516,7 @@ object NotificationManager {
       enabled: Boolean,
       systemModule: Boolean
   ) {
+    if (!org.matrix.vector.daemon.data.PreferenceStore.isModuleUpdatedNotificationEnabled()) return
     val context = FakeContext()
     val userName = userManager?.getUserName(moduleUserId) ?: moduleUserId.toString()
 
@@ -573,7 +580,9 @@ object NotificationManager {
             .setContentTitle(title)
             .setContentText(content)
             .setSmallIcon(getNotificationIcon())
-            .setContentIntent(pi)
+            .apply {
+              if (!PreferenceStore.isRestrictLaunchSources()) setContentIntent(pi)
+            }
             .setVisibility(Notification.VISIBILITY_SECRET)
             .setAutoCancel(true)
             .setStyle(Notification.BigTextStyle().bigText(content))

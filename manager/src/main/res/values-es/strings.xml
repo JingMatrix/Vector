@@ -432,4 +432,24 @@
     <string name="action_install_other_user_prompt_app">Elige el usuario para el que instalar esta app.</string>
     <string name="action_installed_other_user">Instalado para %1$s.</string>
     <string name="action_install_other_user_failed">No se pudo instalar para %1$s.</string>
+    <string name="module_updated_notification">Aviso de actualización de módulo</string>
+    <string name="module_updated_notification_summary">Un aviso en la cortina cuando se actualiza un módulo, o cuando uno recién instalado aún no se ha activado.</string>
+    <string name="settings_splash">Animación de apertura</string>
+    <string name="settings_splash_summary">Mostrar la Victoria Alada mientras Vector inicia. Desactivado: la aplicación aparece en cuanto el daemon ha respondido.</string>
+    <string name="appearance_motion">Animaciones de página</string>
+    <string name="appearance_motion_off">Desactivadas</string>
+    <string name="appearance_motion_fast">Rápidas</string>
+    <string name="appearance_motion_default">Predeterminadas</string>
+    <string name="appearance_motion_slow">Lentas</string>
+    <string name="modules_update_check">Buscar actualizaciones de módulos</string>
+    <string name="modules_update_check_summary">Desactivado: sin comprobación de versiones contra la tienda y sin insignia de actualización en ningún módulo.</string>
+    <string name="action_update_check_disabled">Las comprobaciones están desactivadas</string>
+    <string name="action_update_check_disabled_summary">Actívalas en el menú de filtros de Módulos para ver si este módulo está desactualizado.</string>
+    <string name="appearance_motion_system">Sistema</string>
+    <string name="appearance_motion_custom">Personalizado</string>
+    <string name="animation_window_scale">Escala de animación de ventanas</string>
+    <string name="animation_transition_scale">Escala de animación de transiciones</string>
+    <string name="animation_animator_scale">Escala de duración del animador</string>
+    <string name="restrict_launch_sources">Solo el gestor root puede abrir Vector</string>
+    <string name="restrict_launch_sources_summary">Desactiva el toque en la notificación, el código de marcado, los accesos directos de la pantalla de inicio y la copia instalada. El botón de acción del gestor root sigue funcionando.</string>
 </resources>
